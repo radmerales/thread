@@ -1,0 +1,158 @@
+/* ---------- rendered markdown ---------- */
+
+.prose {
+  max-width: 68ch;
+  font-family: var(--serif);
+  font-size: 17.5px;
+  line-height: 1.68;
+}
+
+.prose > :last-child {
+  margin-bottom: 0;
+}
+
+.prose p,
+.prose ul,
+.prose ol,
+.prose table,
+.prose pre,
+.prose blockquote {
+  margin: 0 0 14px;
+}
+
+.prose ul,
+.prose ol {
+  padding-left: 22px;
+}
+
+.prose li {
+  margin-bottom: 4px;
+}
+
+.prose h1,
+.prose h2,
+.prose h3 {
+  font-family: var(--display);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  margin: 22px 0 9px;
+}
+
+.prose h1 {
+  font-size: 27px;
+}
+
+.prose h2 {
+  font-size: 21px;
+}
+
+.prose h3 {
+  font-size: 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.prose strong {
+  font-weight: 600;
+}
+
+.prose em {
+  font-style: italic;
+}
+
+.prose blockquote {
+  padding: 4px 0 4px 14px;
+  border-left: 4px solid var(--yellow);
+  color: var(--muted);
+  font-style: italic;
+}
+
+.prose hr {
+  margin: 22px 0;
+  border: 0;
+  border-top: 2px solid var(--ink);
+}
+
+.prose code {
+  padding: 1px 4px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--surface-soft);
+  font-family: var(--mono);
+  font-size: 0.85em;
+}
+
+.prose pre {
+  overflow-x: auto;
+  padding: 12px 14px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.prose pre code {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+}
+
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--ui);
+  font-size: 13.5px;
+}
+
+.prose th,
+.prose td {
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  text-align: left;
+}
+
+.prose th {
+  background: var(--yellow-soft);
+  font-weight: 700;
+}
+
+.prose img {
+  max-width: 100%;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+}
+
+.prose a.wl,
+.wl {
+  color: var(--cobalt);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--yellow);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 3px;
+}
+
+.prose a.wl:hover {
+  background: var(--yellow-soft);
+}
+
+.wl-stub {
+  color: var(--muted);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.wl-stub::after {
+  content: " +";
+  color: var(--teal);
+  font-weight: 700;
+}
+
+.wl-blocked {
+  color: var(--coral);
+  text-decoration: underline wavy var(--coral);
+  text-underline-offset: 3px;
+  cursor: help;
+}
