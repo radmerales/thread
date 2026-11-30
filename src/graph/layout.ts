@@ -4,14 +4,13 @@ export const NODE_W = 156;
 export const NODE_H = 100;
 export const CIRCLE_R = 28;
 export const CIRCLE_CY = 28;
-export const MIN_NODE_SCALE = 0.4;
 const PAD = 48;
 const REST = 178;
-const MIN_REST = 0.3;
 const REPULSION = 7000;
 const SPRING = 0.012;
 const HOME = 0.06;
 const DAMPING = 0.76;
+const EPS = 1e-6;
 
 export interface LayoutOptions {
   scaleByDepth?: boolean;
@@ -20,10 +19,10 @@ export interface LayoutOptions {
 
 const scaleAt = (depth: number, options: LayoutOptions) =>
   options.scaleByDepth
-    ? Math.max(MIN_NODE_SCALE, Math.pow(options.depthFactor ?? 0.8, depth))
+    ? Math.max(EPS, Math.pow(options.depthFactor ?? 0.8, depth))
     : 1;
 
-const restFor = (a: number, b: number) => REST * Math.max(MIN_REST, (a + b) / 2);
+const restFor = (a: number, b: number) => REST * Math.max(EPS, (a + b) / 2);
 
 export interface PlacedNode {
   node: NoteNode;
@@ -197,7 +196,7 @@ function edgeGeometry(from: PlacedNode, to: PlacedNode): { path: string; arrow: 
   const y1 = from.cy + uy * fromRadius;
   const x2 = to.cx - ux * toRadius;
   const y2 = to.cy - uy * toRadius;
-  const size = Math.max(2.5, toRadius * 0.34);
+  const size = toRadius * 0.34;
   const backX = x2 - ux * size;
   const backY = y2 - uy * size;
   const px = -uy;

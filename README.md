@@ -8,8 +8,8 @@ The demo vault is a nested learning-LLMs knowledge tree: foundations, transforme
 
 - **Mindmap first** — the whole tree is always on screen as circular nodes. Children are spread at equal angles around their parent, so a note with one parent and two children is framed by three neighbours about 120° apart.
 - **Force layout** — notes repel each other and edges pull to a fixed length. Drag a node anywhere; release, and it springs back into the balanced layout.
-- **Depth scaling** — the map settings (gear icon) can shrink each level to 80% of its parent, so deep branches take less room. Choose 10%, 20%, 30%, or 50% smaller per level, or turn it off. Distance is measured from the root, with a floor so labels never vanish. Edge lengths and arrowheads shrink with the node scale.
-- **Sharp zoom** — the map is vector SVG, so text and arrows stay crisp from 25% to 500%. Focusing a depth-scaled node compensates for its size: a tiny leaf opens at its full, normal size.
+- **Depth scaling** — the map settings (gear icon) can shrink each level to 80% of its parent, so deep branches take less room. Choose 10%, 20%, 30%, or 50% smaller per level, or turn it off. Distance is measured from the root, with no size floor: deep branches and their arrows keep shrinking. The canvas has no bounds, so the tree can grow as far as you like.
+- **Sharp zoom** — the map is vector SVG, so text and arrows stay crisp at any zoom. Focusing a depth-scaled node compensates for its size, so even a tiny leaf opens at its full, normal size.
 - **Links navigate both panes** — clicking a `[[link]]` in the live preview opens that note in the inspector and centers/zooms to its node on the map.
 - **Inspector** — clicking a node zooms in, centers it, and opens its note in the right half of the screen. Closing the note zooms back out.
 - **Tree rules** — a note can only follow one previous note, but it can branch into many. Extra parents are refused, and a link that would loop stays a plain mention.

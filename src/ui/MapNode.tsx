@@ -32,7 +32,7 @@ export function MapNode({ placed, relation, dim, onOpen }: Props) {
   const { node, scale } = placed;
   const radius = CIRCLE_R * scale;
   const lines = wrapTitle(node.title);
-  const fontSize = Math.max(4, 12 * scale);
+  const fontSize = 12 * scale;
   const lineHeight = 14 * scale;
 
   return (

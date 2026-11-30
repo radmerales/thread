@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MIN_NODE_SCALE, layoutVault } from "./layout";
+import { layoutVault } from "./layout";
 import type { NoteNode, Vault } from "./types";
 
 function note(id: string, title = id): NoteNode {
@@ -102,14 +102,16 @@ describe("radial force layout", () => {
     for (const node of layout.nodes) expect(node.scale).toBe(1);
   });
 
-  it("floors very deep nodes", () => {
+  it("keeps shrinking deep nodes without a floor", () => {
     const notes = ["a", "b", "c", "d", "e", "f", "g"].map((id) => note(id));
     const pairs = notes.slice(1).map((n, i) => [notes[i].id, n.id] as [string, string]);
     const layout = layoutVault(vault(notes, pairs), {
       scaleByDepth: true,
-      depthFactor: 0.8,
+      depthFactor: 0.5,
     });
-    expect(layout.nodes[layout.nodes.length - 1].scale).toBeGreaterThanOrEqual(MIN_NODE_SCALE);
+    const last = layout.nodes[layout.nodes.length - 1];
+    expect(last.scale).toBeLessThan(0.05);
+    expect(last.scale).toBeGreaterThan(0);
   });
 
   it("supports a 50% shrink per level and scales arrows with it", () => {
@@ -123,7 +125,7 @@ describe("radial force layout", () => {
     const byId = new Map(layout.nodes.map((node) => [node.node.id, node]));
     expect(byId.get("a")!.scale).toBe(1);
     expect(byId.get("b")!.scale).toBeCloseTo(0.5);
-    expect(byId.get("c")!.scale).toBe(MIN_NODE_SCALE);
+    expect(byId.get("c")!.scale).toBeCloseTo(0.25);
     const arrowSpan = (points: string) => {
       const [tip, base] = points.split(" ").map((point) => point.split(",").map(Number));
       return Math.hypot(base[0] - tip[0], base[1] - tip[1]);
