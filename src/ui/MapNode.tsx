@@ -11,13 +11,19 @@ interface Props {
 }
 
 export function MapNode({ placed, relation, dim, onOpen }: Props) {
-  const { node } = placed;
+  const { node, scale } = placed;
   const initial = node.title.trim().charAt(0).toUpperCase() || "•";
   return (
     <button
       type="button"
       className={`map-node map-node--${relation}${dim ? " map-node--dim" : ""}`}
-      style={{ left: placed.x, top: placed.y, width: NODE_W, height: NODE_H }}
+      style={{
+        left: placed.x,
+        top: placed.y,
+        width: NODE_W,
+        height: NODE_H,
+        transform: scale !== 1 ? `scale(${scale})` : undefined,
+      }}
       data-id={node.id}
       onClick={onOpen}
       aria-pressed={relation === "selected"}

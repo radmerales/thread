@@ -153,6 +153,7 @@
   background: none;
   text-align: center;
   touch-action: none;
+  transform-origin: 50% 28px;
 }
 
 .map-node__circle {

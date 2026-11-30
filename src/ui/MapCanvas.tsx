@@ -59,8 +59,7 @@ export function MapCanvas({ layout, focusId, view, animating, related, onOpen, o
                 relation={relation}
                 dim={Boolean(focusId) && relation === "idle"}
                 onOpen={() => onOpen(placed.node.id)}
-              />
-            );
+              />            );
           })}
         </div>
       )}

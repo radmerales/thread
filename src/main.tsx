@@ -5,6 +5,7 @@ import "./theme/tokens.css";
 import "./theme/app.css";
 import "./theme/ui.css";
 import "./theme/map.css";
+import "./theme/settings.css";
 import "./theme/inspector.css";
 import "./theme/note.css";
 import "./theme/prose.css";

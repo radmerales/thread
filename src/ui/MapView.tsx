@@ -7,33 +7,21 @@ import {
   useState,
   type PointerEvent,
 } from "react";
-import { layoutVault, overrideNode } from "../graph/layout";
+import { layoutVault, overrideNode, applyDepthScale } from "../graph/layout";
 import { childrenOf, parentsOf } from "../graph/selectors";
 import type { ID } from "../graph/types";
 import { useVault } from "../store/vault";
 import { MapBar } from "./MapBar";
 import { MapCanvas } from "./MapCanvas";
+import { loadMapSettings, saveMapSettings, type MapSettings } from "./mapSettings";
 import { createSpringBack } from "./springBack";
+import type { Drag } from "./mapDrag";
 
 const MIN_SCALE = 0.25;
 const MAX_SCALE = 1.8;
 const FOCUS_SCALE = 1.1;
 const OVERVIEW_SCALE = 0.7;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
-
-type Drag =
-  | { kind: "pan"; sx: number; sy: number; vx: number; vy: number; moved: boolean }
-  | {
-      kind: "node";
-      id: ID;
-      sx: number;
-      sy: number;
-      ox: number;
-      oy: number;
-      x: number;
-      y: number;
-      moved: boolean;
-    };
 
 export function MapView() {
   const vault = useVault((s) => s.vault);
@@ -46,6 +34,7 @@ export function MapView() {
   const [view, setView] = useState({ x: 0, y: 0, scale: 1 });
   const [animating, setAnimating] = useState(false);
   const [override, setOverride] = useState<{ id: ID; x: number; y: number } | null>(null);
+  const [settings, setSettings] = useState<MapSettings>(loadMapSettings);
   const viewport = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
   const suppress = useRef(0);
@@ -61,8 +50,16 @@ export function MapView() {
     () => (override ? overrideNode(base, override.id, override.x, override.y) : base),
     [base, override],
   );
-  const layoutRef = useRef(layout);
-  layoutRef.current = layout;
+  const scaled = useMemo(
+    () => applyDepthScale(layout, settings.scaleByDepth, settings.depthFactor),
+    [layout, settings],
+  );
+  const layoutRef = useRef(scaled);
+  layoutRef.current = scaled;
+
+  useEffect(() => saveMapSettings(settings), [settings]);
+  const updateSettings = (patch: Partial<MapSettings>) =>
+    setSettings((current) => ({ ...current, ...patch }));
   const related = useMemo(() => {
     if (!focusId) return { up: new Set<ID>(), down: new Set<ID>() };
     return {
@@ -86,11 +83,11 @@ export function MapView() {
     const element = viewport.current;
     const w = element?.clientWidth || size.w;
     const h = element?.clientHeight || size.h;
-    if (!w || !h || !layout.width) return;
+    if (!w || !h || !scaled.width) return;
     const pad = 64;
-    const scale = clamp(Math.min((w - pad) / layout.width, (h - pad) / layout.height), MIN_SCALE, 1.3);
-    animateToView({ scale, x: (w - layout.width * scale) / 2, y: (h - layout.height * scale) / 2 });
-  }, [size.w, size.h, layout, animateToView]);
+    const scale = clamp(Math.min((w - pad) / scaled.width, (h - pad) / scaled.height), MIN_SCALE, 1.3);
+    animateToView({ scale, x: (w - scaled.width * scale) / 2, y: (h - scaled.height * scale) / 2 });
+  }, [size.w, size.h, scaled, animateToView]);
 
   useEffect(() => {
     const element = viewport.current;
@@ -271,6 +268,8 @@ export function MapView() {
         scale={view.scale}
         onZoom={zoomBy}
         onFit={fit}
+        settings={settings}
+        onSettings={updateSettings}
       />
       <div
         className="map__viewport"
@@ -281,7 +280,7 @@ export function MapView() {
         onPointerCancel={onPointerCancel}
       >
         <MapCanvas
-          layout={layout}
+          layout={scaled}
           focusId={focusId}
           view={view}
           animating={animating}

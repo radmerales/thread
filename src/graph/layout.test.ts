@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { layoutVault } from "./layout";
+import { MIN_NODE_SCALE, applyDepthScale, layoutVault } from "./layout";
 import type { NoteNode, Vault } from "./types";
 
 function note(id: string, title = id): NoteNode {
@@ -78,6 +78,33 @@ describe("radial force layout", () => {
   it("is deterministic", () => {
     const graph = vault([note("a"), note("b")], [["a", "b"]]);
     expect(layoutVault(graph)).toEqual(layoutVault(graph));
+  });
+
+  it("scales each depth by the shrink factor", () => {
+    const layout = layoutVault(
+      vault([note("a"), note("b"), note("c")], [
+        ["a", "b"],
+        ["b", "c"],
+      ]),
+    );
+    const scaled = applyDepthScale(layout, true, 0.8);
+    const byId = new Map(scaled.nodes.map((node) => [node.node.id, node]));
+    expect(byId.get("a")!.scale).toBe(1);
+    expect(byId.get("b")!.scale).toBeCloseTo(0.8);
+    expect(byId.get("c")!.scale).toBeCloseTo(0.64);
+  });
+
+  it("leaves nodes at full size when scaling is off", () => {
+    const layout = layoutVault(vault([note("a"), note("b")], [["a", "b"]]));
+    const flat = applyDepthScale(layout, false, 0.8);
+    for (const node of flat.nodes) expect(node.scale).toBe(1);
+  });
+
+  it("floors very deep nodes", () => {
+    const notes = ["a", "b", "c", "d", "e", "f", "g"].map((id) => note(id));
+    const pairs = notes.slice(1).map((n, i) => [notes[i].id, n.id] as [string, string]);
+    const layout = applyDepthScale(layoutVault(vault(notes, pairs)), true, 0.8);
+    expect(layout.nodes[layout.nodes.length - 1].scale).toBeGreaterThanOrEqual(MIN_NODE_SCALE);
   });
 
   it("handles an empty vault", () => {

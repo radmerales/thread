@@ -8,6 +8,7 @@ Every note has at most one previous note and any number of next notes. No loops,
 
 - **Mindmap first** — the whole tree is always on screen as circular nodes. Children are spread at equal angles around their parent, so a note with one parent and two children is framed by three neighbours about 120° apart.
 - **Force layout** — notes repel each other and edges pull to a fixed length. Drag a node anywhere; release, and it springs back into the balanced layout.
+- **Depth scaling** — the map settings (gear icon) can shrink each level to 80% of its parent, so deep branches take less room. Choose 10%, 20%, or 30% smaller per level, or turn it off. Distance is measured from the root, with a floor so labels never vanish.
 - **Inspector** — clicking a node zooms in, centers it, and opens its note in the right half of the screen. Closing the note zooms back out.
 - **Tree rules** — a note can only follow one previous note, but it can branch into many. Extra parents are refused, and a link that would loop stays a plain mention.
 - **Writing grows the tree** — type `[[Another note]]` and the node is created and linked automatically. Existing notes keep their place.

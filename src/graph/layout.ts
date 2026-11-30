@@ -1,9 +1,9 @@
 import type { ID, NoteNode, Vault } from "./types";
-
 export const NODE_W = 156;
 export const NODE_H = 100;
 export const CIRCLE_R = 28;
 export const CIRCLE_CY = 28;
+export const MIN_NODE_SCALE = 0.4;
 const PAD = 48;
 const REST = 178;
 const REPULSION = 7000;
@@ -17,6 +17,8 @@ export interface PlacedNode {
   y: number;
   cx: number;
   cy: number;
+  depth: number;
+  scale: number;
 }
 
 export interface PlacedEdge {
@@ -180,11 +182,36 @@ function edgePath(from: PlacedNode, to: PlacedNode): string {
   const length = Math.hypot(dx, dy) || 1;
   const ux = dx / length;
   const uy = dy / length;
-  const x1 = from.cx + ux * CIRCLE_R;
-  const y1 = from.cy + uy * CIRCLE_R;
-  const x2 = to.cx - ux * CIRCLE_R;
-  const y2 = to.cy - uy * CIRCLE_R;
+  const fromRadius = CIRCLE_R * from.scale;
+  const toRadius = CIRCLE_R * to.scale;
+  const x1 = from.cx + ux * fromRadius;
+  const y1 = from.cy + uy * fromRadius;
+  const x2 = to.cx - ux * toRadius;
+  const y2 = to.cy - uy * toRadius;
   return `M ${x1} ${y1} L ${x2} ${y2}`;
+}
+
+function depths(vault: Vault): Map<ID, number> {
+  const ids = Object.keys(vault.nodes);
+  const result = new Map<ID, number>(ids.map((id) => [id, 0]));
+  const parentOf = new Map<ID, ID>();
+  for (const edge of vault.edges) {
+    if (vault.nodes[edge.from] && vault.nodes[edge.to] && !parentOf.has(edge.to)) {
+      parentOf.set(edge.to, edge.from);
+    }
+  }
+  const queue = ids.filter((id) => !parentOf.has(id));
+  const seen = new Set<ID>(queue);
+  while (queue.length) {
+    const id = queue.shift()!;
+    for (const edge of vault.edges) {
+      if (edge.from !== id || seen.has(edge.to) || !vault.nodes[edge.to]) continue;
+      seen.add(edge.to);
+      result.set(edge.to, (result.get(id) ?? 0) + 1);
+      queue.push(edge.to);
+    }
+  }
+  return result;
 }
 
 function pack(vault: Vault, homes: Map<ID, Body>): GraphLayout {
@@ -194,12 +221,21 @@ function pack(vault: Vault, homes: Map<ID, Body>): GraphLayout {
   const minY = Math.min(...ids.map((id) => homes.get(id)!.y));
   const offsetX = PAD - minX;
   const offsetY = PAD - minY;
+  const depth = depths(vault);
 
   const nodes: PlacedNode[] = ids.map((id) => {
     const body = homes.get(id)!;
     const x = body.x + offsetX;
     const y = body.y + offsetY;
-    return { node: vault.nodes[id], x, y, cx: x + NODE_W / 2, cy: y + CIRCLE_CY };
+    return {
+      node: vault.nodes[id],
+      x,
+      y,
+      cx: x + NODE_W / 2,
+      cy: y + CIRCLE_CY,
+      depth: depth.get(id) ?? 0,
+      scale: 1,
+    };
   });
   const byId = new Map(nodes.map((node) => [node.node.id, node]));
   const edges: PlacedEdge[] = [];
@@ -237,4 +273,27 @@ export function overrideNode(layout: GraphLayout, id: ID, x: number, y: number):
   const width = Math.max(...nodes.map((node) => node.x + NODE_W)) + PAD;
   const height = Math.max(...nodes.map((node) => node.y + NODE_H)) + PAD;
   return { nodes, edges, width, height };
+}
+
+/**
+ * Scales nodes by their depth from the root. A factor of 0.8 makes each level
+ * 20% smaller than its parent, with a floor so labels never vanish entirely.
+ */
+export function applyDepthScale(
+  layout: GraphLayout,
+  enabled: boolean,
+  factor: number,
+): GraphLayout {
+  if (!enabled) return layout;
+  const nodes = layout.nodes.map((node) => ({
+    ...node,
+    scale: Math.max(MIN_NODE_SCALE, Math.pow(factor, node.depth)),
+  }));
+  const byId = new Map(nodes.map((node) => [node.node.id, node]));
+  const edges = layout.edges.map((edge) => {
+    const from = byId.get(edge.from.node.id)!;
+    const to = byId.get(edge.to.node.id)!;
+    return { from, to, path: edgePath(from, to) };
+  });
+  return { ...layout, nodes, edges };
 }
