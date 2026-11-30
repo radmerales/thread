@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addEdge, createNote } from "./mutations";
-import {
-  childCandidates,
-  childrenOf,
-  parentCandidates,
-  parentsOf,
-  searchNotes,
-} from "./selectors";
+import { childrenOf, parentsOf, searchNotes } from "./selectors";
 import type { Vault } from "./types";
 
 function link(vault: Vault, from: string, to: string): Vault {
@@ -30,26 +24,12 @@ function fixture() {
 }
 
 describe("selectors", () => {
-  it("orders children by edge order", () => {
+  it("orders children and derives parents", () => {
     const { vault, ids } = fixture();
     const kids = childrenOf(vault, ids.Alpha);
     expect(kids.map((n) => n.title)).toEqual(["Beta", "Gamma"]);
     expect(parentsOf(vault, ids.Beta).map((n) => n.title)).toEqual(["Alpha"]);
-  });
-
-  it("excludes ancestors from child candidates", () => {
-    const { vault, ids } = fixture();
-    const titles = childCandidates(vault, ids.Beta).map((n) => n.title);
-    expect(titles).not.toContain("Alpha");
-    expect(titles).toContain("Delta");
-  });
-
-  it("excludes descendants from parent candidates", () => {
-    const { vault, ids } = fixture();
-    const titles = parentCandidates(vault, ids.Alpha).map((n) => n.title);
-    expect(titles).not.toContain("Beta");
-    expect(titles).not.toContain("Gamma");
-    expect(titles).toContain("Delta");
+    expect(parentsOf(vault, ids.Delta)).toHaveLength(0);
   });
 
   it("ranks title matches above body matches", () => {
@@ -64,5 +44,10 @@ describe("selectors", () => {
     const hits = searchNotes(vault, "sourdough");
     expect(hits[0].title).toBe("Sourdough starter");
     expect(hits).toHaveLength(2);
+  });
+
+  it("returns nothing for a missing query", () => {
+    const { vault } = fixture();
+    expect(searchNotes(vault, "zzz")).toHaveLength(0);
   });
 });

@@ -27,7 +27,10 @@ export function createNote(
   return { ok: true, vault: { ...vault, nodes: { ...vault.nodes, [id]: node } }, nodeId: id };
 }
 
-/** Resolves a title to an existing note, or creates a stub for it. */
+/**
+ * Resolves a title to an existing note, or creates a stub. A stub created from
+ * a positioned note is placed beside it so the tree grows where you are.
+ */
 function ensureNote(vault: Vault, title: string): [Vault, NoteNode, boolean] {
   const clean = cleanTitle(title);
   const existing = findByTitle(vault, clean);
@@ -44,6 +47,7 @@ function ensureNote(vault: Vault, title: string): [Vault, NoteNode, boolean] {
   return [{ ...vault, nodes: { ...vault.nodes, [node.id]: node } }, node, true];
 }
 
+/** Adds a parent -> child edge. Each child may have exactly one parent. */
 export function addEdge(
   vault: Vault,
   from: ID,
@@ -55,31 +59,12 @@ export function addEdge(
   if (vault.edges.some((e) => e.from === from && e.to === to)) {
     return fail("Those notes are already linked.");
   }
+  if (vault.edges.some((e) => e.to === to)) {
+    return fail("That note already has a previous note. A tree allows only one.");
+  }
   if (wouldCycle(vault.edges, from, to)) return fail("That link would create a cycle.");
   const edge = { from, to, order: nextOrder(vault, from), origin };
   return { ok: true, vault: { ...vault, edges: [...vault.edges, edge] } };
-}
-
-export function linkChild(vault: Vault, from: ID, title: string): MutationResult {
-  const [withNode, target, created] = ensureNote(vault, title);
-  const result = addEdge(withNode, from, target.id, "manual");
-  if (!result.ok) return result;
-  return {
-    ...result,
-    nodeId: target.id,
-    warnings: created ? [`Created “${target.title}”.`] : undefined,
-  };
-}
-
-export function linkParent(vault: Vault, to: ID, title: string): MutationResult {
-  const [withNode, target, created] = ensureNote(vault, title);
-  const result = addEdge(withNode, target.id, to, "manual");
-  if (!result.ok) return result;
-  return {
-    ...result,
-    nodeId: target.id,
-    warnings: created ? [`Created “${target.title}”.`] : undefined,
-  };
 }
 
 /** Saves the body and rebuilds this note's outgoing body links as edges. */
@@ -107,6 +92,10 @@ export function setBody(vault: Vault, id: ID, body: string): MutationResult {
 
   for (const to of targets) {
     if (next.edges.some((e) => e.from === id && e.to === to)) continue;
+    if (next.edges.some((e) => e.to === to)) {
+      warnings.push(`“${next.nodes[to].title}” already has a previous note.`);
+      continue;
+    }
     if (wouldCycle(next.edges, id, to)) {
       warnings.push(`“${next.nodes[to].title}” would loop back, so it stays a mention.`);
       continue;
@@ -163,13 +152,6 @@ export function deleteNote(vault: Vault, id: ID): MutationResult {
   return {
     ok: true,
     vault: { ...vault, nodes, edges, focusId: vault.focusId === id ? fallback : vault.focusId },
-  };
-}
-
-export function removeEdge(vault: Vault, from: ID, to: ID): MutationResult {
-  return {
-    ok: true,
-    vault: { ...vault, edges: vault.edges.filter((e) => !(e.from === from && e.to === to)) },
   };
 }
 

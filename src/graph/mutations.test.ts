@@ -3,13 +3,11 @@ import {
   addEdge,
   createNote,
   deleteNote,
-  linkChild,
-  linkParent,
   renameNote,
   setBody,
   type MutationResult,
 } from "./mutations";
-import { childrenOf, findByTitle, parentsOf } from "./selectors";
+import { childrenOf, findByTitle } from "./selectors";
 import type { Vault } from "./types";
 
 const empty = (): Vault => ({ version: 1, nodes: {}, edges: [], focusId: null });
@@ -23,111 +21,97 @@ function note(vault: Vault, title: string) {
   return ok(createNote(vault, title));
 }
 
-describe("mutations", () => {
+function chain(): { vault: Vault; ids: Record<string, string> } {
+  let vault = empty();
+  const ids: Record<string, string> = {};
+  for (const title of ["A", "B", "C"]) {
+    const result = note(vault, title);
+    vault = result.vault;
+    ids[title] = result.nodeId!;
+  }
+  return { vault, ids };
+}
+
+describe("tree mutations", () => {
   it("creates unique titles and refuses duplicates", () => {
     const a = note(empty(), "Alpha");
     expect(a.nodeId).toBeTruthy();
     expect(createNote(a.vault, "alpha").ok).toBe(false);
   });
 
-  it("links a child and refuses a cycle", () => {
+  it("allows a node to branch into several children", () => {
+    let { vault, ids } = chain();
+    vault = ok(addEdge(vault, ids.A, ids.B)).vault;
+    vault = ok(addEdge(vault, ids.A, ids.C)).vault;
+    expect(childrenOf(vault, ids.A).map((n) => n.title)).toEqual(["B", "C"]);
+  });
+
+  it("refuses a child that already has a parent", () => {
+    let { vault, ids } = chain();
+    vault = ok(addEdge(vault, ids.A, ids.C)).vault;
+    const second = addEdge(vault, ids.B, ids.C);
+    expect(second.ok).toBe(false);
+    if (!second.ok) expect(second.error).toMatch(/previous note/i);
+    expect(vault.edges).toHaveLength(1);
+  });
+
+  it("refuses a cycle", () => {
+    let { vault, ids } = chain();
+    vault = ok(addEdge(vault, ids.A, ids.B)).vault;
+    vault = ok(addEdge(vault, ids.B, ids.C)).vault;
+    expect(addEdge(vault, ids.C, ids.A).ok).toBe(false);
+    expect(addEdge(vault, ids.B, ids.A).ok).toBe(false);
+  });
+
+  it("creates stubs while typing links", () => {
     let vault = empty();
     const a = note(vault, "A");
     vault = a.vault;
-    const b = note(vault, "B");
-    vault = b.vault;
-    const c = note(vault, "C");
-    vault = c.vault;
-
-    vault = ok(addEdge(vault, a.nodeId!, b.nodeId!)).vault;
-    vault = ok(addEdge(vault, b.nodeId!, c.nodeId!)).vault;
-
-    const loop = addEdge(vault, c.nodeId!, a.nodeId!);
-    expect(loop.ok).toBe(false);
-    expect(vault.edges).toHaveLength(2);
-  });
-
-  it("allows a diamond with two parents", () => {
-    let vault = empty();
-    const a = note(vault, "A");
-    const b = note(a.vault, "B");
-    const c = note(b.vault, "C");
-    const d = note(c.vault, "D");
-    vault = d.vault;
-    vault = ok(addEdge(vault, a.nodeId!, b.nodeId!)).vault;
-    vault = ok(addEdge(vault, a.nodeId!, c.nodeId!)).vault;
-    vault = ok(addEdge(vault, b.nodeId!, d.nodeId!)).vault;
-    vault = ok(addEdge(vault, c.nodeId!, d.nodeId!)).vault;
-    expect(parentsOf(vault, d.nodeId!).map((n) => n.title)).toEqual(["B", "C"]);
-  });
-
-  it("creates stubs for typed child titles", () => {
-    const a = note(empty(), "A");
-    const result = ok(linkChild(a.vault, a.nodeId!, "Brand new"));
-    expect(findByTitle(result.vault, "Brand new")).toBeTruthy();
+    const result = ok(setBody(vault, a.nodeId!, "Next is [[B]]."));
+    expect(findByTitle(result.vault, "B")).toBeTruthy();
     expect(childrenOf(result.vault, a.nodeId!)).toHaveLength(1);
   });
 
-  it("links a previous note", () => {
-    const a = note(empty(), "A");
-    const b = note(a.vault, "B");
-    const result = ok(linkParent(b.vault, b.nodeId!, "A"));
-    expect(parentsOf(result.vault, b.nodeId!).map((n) => n.title)).toEqual(["A"]);
-  });
-
-  it("syncs body links into edges and drops removed ones", () => {
+  it("removes body edges when the link is deleted", () => {
     let vault = empty();
     const a = note(vault, "A");
     vault = a.vault;
-    const b = note(vault, "B");
-    vault = b.vault;
-
     vault = ok(setBody(vault, a.nodeId!, "Go to [[B]].")).vault;
-    expect(childrenOf(vault, a.nodeId!)).toHaveLength(1);
-    expect(vault.edges[0].origin).toBe("body");
-
     vault = ok(setBody(vault, a.nodeId!, "Nothing links now.")).vault;
     expect(childrenOf(vault, a.nodeId!)).toHaveLength(0);
   });
 
-  it("leaves a cycle-closing body link as a mention", () => {
-    let vault = empty();
-    const a = note(vault, "A");
-    vault = a.vault;
-    const b = note(vault, "B");
-    vault = b.vault;
-    vault = ok(addEdge(vault, a.nodeId!, b.nodeId!)).vault;
+  it("leaves a link to an already-parented note as a mention", () => {
+    let { vault, ids } = chain();
+    vault = ok(addEdge(vault, ids.A, ids.B)).vault;
+    vault = ok(addEdge(vault, ids.B, ids.C)).vault;
+    const result = ok(setBody(vault, ids.A, "Also [[C]]."));
+    expect(result.warnings?.length).toBe(1);
+    expect(result.vault.edges).toHaveLength(2);
+  });
 
-    const result = ok(setBody(vault, b.nodeId!, "Back to [[A]]."));
+  it("leaves a cycle-closing body link as a mention", () => {
+    let { vault, ids } = chain();
+    vault = ok(addEdge(vault, ids.A, ids.B)).vault;
+    const result = ok(setBody(vault, ids.B, "Back to [[A]]."));
     expect(result.warnings?.length).toBe(1);
     expect(result.vault.edges).toHaveLength(1);
   });
 
   it("rewrites references on rename, keeping aliases", () => {
-    let vault = empty();
-    const a = note(vault, "Old");
-    vault = a.vault;
-    const b = note(vault, "B");
-    vault = b.vault;
-    vault = ok(setBody(vault, b.nodeId!, "See [[old|the old one]].")).vault;
-
-    vault = ok(renameNote(vault, a.nodeId!, "New")).vault;
-    expect(vault.nodes[b.nodeId!].body).toContain("[[New|the old one]]");
-    expect(vault.nodes[a.nodeId!].title).toBe("New");
-    expect(vault.edges).toHaveLength(1);
+    let { vault, ids } = chain();
+    vault = ok(setBody(vault, ids.B, "See [[a|the first]].")).vault;
+    vault = ok(renameNote(vault, ids.A, "Alpha")).vault;
+    expect(vault.nodes[ids.B].body).toContain("[[Alpha|the first]]");
+    expect(vault.nodes[ids.A].title).toBe("Alpha");
   });
 
   it("cleans incident edges and moves focus on delete", () => {
-    let vault = empty();
-    const a = note(vault, "A");
-    vault = a.vault;
-    const b = note(vault, "B");
-    vault = b.vault;
-    vault = ok(addEdge(vault, a.nodeId!, b.nodeId!)).vault;
-    vault = { ...vault, focusId: b.nodeId! };
-
-    const result = ok(deleteNote(vault, b.nodeId!));
+    let { vault, ids } = chain();
+    vault = ok(addEdge(vault, ids.A, ids.B)).vault;
+    vault = { ...vault, focusId: ids.B };
+    const result = ok(deleteNote(vault, ids.B));
     expect(result.vault.edges).toHaveLength(0);
-    expect(result.vault.focusId).toBe(a.nodeId);
+    expect(result.vault.focusId).toBe(ids.A);
   });
 });

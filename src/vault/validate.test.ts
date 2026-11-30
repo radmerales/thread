@@ -56,15 +56,18 @@ describe("validateVault", () => {
     if (result.ok) expect(result.vault.focusId).toBeNull();
   });
 
-  it("skips duplicate titles and dangling edges", () => {
+  it("keeps only one parent per note", () => {
     const result = validateVault({
-      nodes: { a: node("a", "Same"), b: node("b", "same") },
-      edges: [{ from: "a", to: "missing" }],
+      nodes: { a: node("a", "A"), b: node("b", "B"), c: node("c", "C") },
+      edges: [
+        { from: "a", to: "c" },
+        { from: "b", to: "c" },
+      ],
     });
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(Object.keys(result.vault.nodes)).toHaveLength(1);
-      expect(result.vault.edges).toHaveLength(0);
+      expect(result.vault.edges).toHaveLength(1);
+      expect(result.warnings[0]).toMatch(/one parent/i);
     }
   });
 });

@@ -57,15 +57,3 @@ export const XIcon = (props: Props) => (
     <path d="M6 6l12 12M18 6 6 18" />
   </Icon>
 );
-
-export const ArrowUpIcon = (props: Props) => (
-  <Icon {...props}>
-    <path d="M12 19V6m0 0-5 5m5-5 5 5" />
-  </Icon>
-);
-
-export const ArrowDownIcon = (props: Props) => (
-  <Icon {...props}>
-    <path d="M12 5v13m0 0 5-5m-5 5-5-5" />
-  </Icon>
-);

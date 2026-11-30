@@ -1,5 +1,4 @@
 import type { ID, NoteNode, Vault } from "./types";
-import { wouldCycle } from "./cycle";
 import { normTitle } from "./util";
 
 export const noteOf = (vault: Vault, id: ID | null): NoteNode | undefined =>
@@ -32,22 +31,6 @@ export const degree = (vault: Vault, id: ID) => ({
   in: vault.edges.filter((e) => e.to === id).length,
   out: vault.edges.filter((e) => e.from === id).length,
 });
-
-/** Targets that can become children of `from` without creating a cycle. */
-export function childCandidates(vault: Vault, from: ID, query = "", limit = 8): NoteNode[] {
-  const existing = new Set(childrenOf(vault, from).map((n) => n.id));
-  return searchNotes(vault, query, limit * 3)
-    .filter((n) => !existing.has(n.id) && !wouldCycle(vault.edges, from, n.id))
-    .slice(0, limit);
-}
-
-/** Targets that can become parents of `to` without creating a cycle. */
-export function parentCandidates(vault: Vault, to: ID, query = "", limit = 8): NoteNode[] {
-  const existing = new Set(parentsOf(vault, to).map((n) => n.id));
-  return searchNotes(vault, query, limit * 3)
-    .filter((n) => !existing.has(n.id) && !wouldCycle(vault.edges, n.id, to))
-    .slice(0, limit);
-}
 
 export interface SearchHit {
   node: NoteNode;

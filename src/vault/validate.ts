@@ -41,6 +41,7 @@ export function validateVault(input: unknown): Validated {
 
   const warnings: string[] = [];
   const seen = new Set<string>();
+  const parents = new Set<string>();
   let edges: Edge[] = [];
   for (const value of Array.isArray(raw.edges) ? raw.edges : []) {
     if (!value || typeof value !== "object") continue;
@@ -51,6 +52,11 @@ export function validateVault(input: unknown): Validated {
     const key = `${from}>${to}`;
     if (seen.has(key)) continue;
     seen.add(key);
+    if (parents.has(to)) {
+      warnings.push("Removed an extra previous note; each note has one parent.");
+      continue;
+    }
+    parents.add(to);
     edges.push({
       from,
       to,

@@ -14,9 +14,9 @@ const NOTES: SeedNote[] = [
     title: "Sourdough starter",
     tags: ["basics", "starter"],
     next: ["feed", "plan"],
-    body: `The living culture that makes the whole loaf rise. Keep it warm, feed it regularly, and it will outlast you.
+    body: `The living culture that makes the whole loaf rise. Keep it warm, feed it, and it will outlast you.
 
-This thread has **two starting moves**. Take either one, in any order. Both meet again before the dough is mixed.
+This tree has two branches: the starter routine and the bake plan. Follow either one; each path keeps its own children.
 
 > A starter is a pet that smells like yogurt and forgives neglect.
 
@@ -42,7 +42,7 @@ A fed starter doubles in 4–6 hours. That is the window you are chasing.
     id: "plan",
     title: "Plan the bake",
     tags: ["schedule"],
-    next: ["levain"],
+    next: ["timeline"],
     body: `Work backwards from when you want bread.
 
 | Step | Time |
@@ -54,7 +54,22 @@ A fed starter doubles in 4–6 hours. That is the window you are chasing.
 
 If you want bread at 9am, start the levain at 3pm the day before.
 
-**Next:** [[Build the levain]]`,
+**Next:** [[Make a timeline]]`,
+  },
+  {
+    id: "timeline",
+    title: "Make a timeline",
+    tags: ["schedule"],
+    next: [],
+    body: `## Bake day
+
+- **3pm** — build the levain
+- **9pm** — mix and bulk
+- **1am** — shape and refrigerate
+- **8am** — preheat the oven
+- **9am** — bake
+
+A leaf in the tree: this branch ends here.`,
   },
   {
     id: "levain",
@@ -68,8 +83,6 @@ If you want bread at 9am, start the levain at 3pm the day before.
 - 100 g flour
 
 Leave it covered until it domes and passes the float test, about 5–6 hours.
-
-Both the feeding route and the planning route arrive here. That is the point of this graph.
 
 **Next:** [[Mix the dough]]`,
   },
@@ -107,62 +120,65 @@ When it is ready, divide and choose a shape:
     id: "boule",
     title: "Shape the boule",
     tags: ["shaping"],
-    next: ["retard"],
-    body: `Round the dough against the bench with a cupped hand. Build tension across the top, then rest it seam-side down.
+    next: ["bakeboule"],
+    body: `Round the dough against the bench with a cupped hand. Build tension across the top, then rest it seam-side down in a floured banneton.
 
-Place it in a floured banneton, seam up.
+**Next:** [[Bake the boule]]`,
+  },
+  {
+    id: "bakeboule",
+    title: "Bake the boule",
+    tags: ["oven"],
+    next: ["coolboule"],
+    body: `Preheat the dutch oven to 250°C for at least 45 minutes.
 
-**Next:** [[Cold retard]]`,
+1. Tip the boule onto parchment and score it.
+2. Bake covered for 20 minutes.
+3. Uncover, drop to 230°C, and bake 20–25 minutes more.
+
+**Next:** [[Cool the boule]]`,
+  },
+  {
+    id: "coolboule",
+    title: "Cool the boule",
+    tags: ["finish"],
+    next: [],
+    body: `Wait at least an hour before cutting. The crumb is still setting, and cutting early makes it gummy.
+
+Then slice thick and butter generously. This branch ends here.`,
   },
   {
     id: "batard",
     title: "Shape the bâtard",
     tags: ["shaping"],
-    next: ["retard"],
+    next: ["bakebatard"],
     body: `Pat the dough into a rough rectangle, fold the long sides in, then roll it away from you. Seal the seam with the heel of your hand.
 
-The bâtard gives you more crust per slice. Place it seam-up in an oval banneton.
+The bâtard gives you more crust per slice. Rest it seam-up in an oval banneton.
 
-**Next:** [[Cold retard]]`,
+**Next:** [[Bake the bâtard]]`,
   },
   {
-    id: "retard",
-    title: "Cold retard",
-    tags: ["time", "flavor"],
-    next: ["bake"],
-    body: `Cover the shaped dough and refrigerate for 8–16 hours.
-
-The cold slows fermentation and builds flavor. It also firms the dough, which makes scoring easier.
-
-Both shapes wait here overnight, side by side.
-
-**Next:** [[Bake]]`,
-  },
-  {
-    id: "bake",
-    title: "Bake",
+    id: "bakebatard",
+    title: "Bake the bâtard",
     tags: ["oven"],
-    next: ["slice"],
-    body: `Preheat the dutch oven to 250°C for at least 45 minutes.
+    next: ["coolbatard"],
+    body: `Preheat the oven and stone to 250°C.
 
-1. Tip the dough onto parchment and score it.
-2. Bake covered for 20 minutes.
-3. Uncover, drop to 230°C, and bake 20–25 minutes more.
+1. Score the bâtard at a shallow angle.
+2. Bake with steam for 20 minutes.
+3. Finish dry at 230°C for 15–20 minutes.
 
-Dark is good. The ear is the reward.
-
-**Next:** [[Cool and slice]]`,
+**Next:** [[Cool the bâtard]]`,
   },
   {
-    id: "slice",
-    title: "Cool and slice",
+    id: "coolbatard",
+    title: "Cool the bâtard",
     tags: ["finish"],
     next: [],
-    body: `Wait at least an hour. The crumb is still setting, and cutting early makes it gummy.
+    body: `Cool on a wire rack for at least an hour so the crust stays crisp and the crumb sets.
 
-Then slice thick, butter generously, and start a new thread for the next bake.
-
-**This is a leaf:** nothing comes after it.`,
+This branch ends here. Start a new branch for the next bake.`,
   },
 ];
 

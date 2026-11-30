@@ -16,13 +16,3 @@ export function uniqueTitle(vault: Vault, wanted: string): string {
   while (taken.has(normTitle(`${base} ${i}`))) i += 1;
   return `${base} ${i}`;
 }
-
-export function excerpt(body: string, max = 120): string {
-  const text = body
-    .replace(/```[\s\S]*?```/g, " ")
-    .replace(/\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g, "$1")
-    .replace(/[#>*_`~|-]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  return text.length > max ? `${text.slice(0, max).trimEnd()}…` : text;
-}
