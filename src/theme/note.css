@@ -1,10 +1,5 @@
 .note {
   min-width: 0;
-  padding: 26px 30px 24px;
-  background: var(--surface);
-  border: 2px solid var(--ink);
-  border-radius: 10px;
-  box-shadow: 4px 4px 0 var(--ink);
 }
 
 .note__topline {
@@ -17,33 +12,19 @@
 .note__title {
   display: block;
   width: 100%;
-  margin: 8px 0 4px;
-  padding: 2px 2px 5px;
+  margin: 6px 0 2px;
+  padding: 2px 0 4px;
   border: 0;
-  border-radius: 3px;
-  background: linear-gradient(
-    180deg,
-    transparent 60%,
-    var(--yellow) 60%,
-    var(--yellow) 91%,
-    transparent 91%
-  );
-  font-family: var(--display);
-  font-size: clamp(30px, 3.6vw, 44px);
-  font-weight: 800;
-  line-height: 1.04;
-  letter-spacing: -0.035em;
+  background: none;
+  font-family: var(--ui);
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
   outline: none;
 }
 
 .note__title:focus {
-  background: linear-gradient(
-    180deg,
-    transparent 60%,
-    var(--yellow-soft) 60%,
-    var(--yellow-soft) 91%,
-    transparent 91%
-  );
   box-shadow: none;
 }
 
@@ -52,15 +33,15 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  padding-bottom: 16px;
-  font-size: 12.5px;
+  padding-bottom: 14px;
+  font-size: 12px;
   color: var(--muted);
 }
 
 .note__degree {
   font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -74,27 +55,28 @@
 
 .tag-form input {
   width: 58px;
-  padding: 2px 4px;
-  border: 0;
-  border-bottom: 1.5px dashed var(--line);
-  background: none;
-  font-size: 11.5px;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 11px;
   color: var(--muted);
   outline: none;
 }
 
 .tag-form input:focus {
-  width: 90px;
-  border-bottom-color: var(--ink);
+  width: 88px;
+  border-color: var(--accent);
   color: var(--ink);
-  box-shadow: none;
+  box-shadow: 0 0 0 3px var(--accent-ring);
 }
 
 /* ---------- editor ---------- */
 
 .editor {
-  padding-top: 13px;
-  border-top: 2px solid var(--ink);
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
 }
 
 .editor__bar {
@@ -102,7 +84,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 11px;
+  margin-bottom: 12px;
 }
 
 .editor__hint {
@@ -113,33 +95,41 @@
 .editor__hint code {
   font-family: var(--mono);
   padding: 1px 4px;
-  background: var(--yellow-soft);
-  border-radius: 3px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface-soft);
   color: var(--ink);
 }
 
 .seg {
   display: inline-flex;
-  overflow: hidden;
-  border: 1.5px solid var(--ink);
-  border-radius: 6px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-soft);
 }
 
 .seg button {
-  padding: 4px 9px;
+  padding: 3px 9px;
+  border-radius: 4px;
   font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--muted);
+  transition: background 0.12s, color 0.12s;
 }
 
-.seg button + button {
-  border-left: 1.5px solid var(--ink);
+.seg button:hover {
+  color: var(--ink);
 }
 
 .seg button.is-on {
   background: var(--ink);
+  color: var(--surface);
+}
+
+.seg button.is-on:hover {
   color: var(--surface);
 }
 
@@ -159,36 +149,37 @@
 }
 
 .editor__pane--preview {
-  padding: 2px 4px;
+  padding: 1px 2px;
 }
 
 .editor__pane--write textarea {
   display: block;
   width: 100%;
   min-height: 360px;
-  padding: 14px 16px;
+  padding: 12px 14px;
   resize: vertical;
-  border: 1.5px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface-soft);
-  font-family: var(--serif);
-  font-size: 17px;
-  line-height: 1.65;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-family: var(--ui);
+  font-size: 14.5px;
+  line-height: 1.7;
   outline: none;
+  transition: border-color 0.12s, box-shadow 0.12s;
 }
 
 .editor__pane--write textarea:focus {
-  border-color: var(--ink);
-  box-shadow: 0 0 0 3px var(--yellow-soft);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring);
 }
 
 .editor__pane--write textarea::placeholder {
-  color: #a8a397;
+  color: var(--muted);
 }
 
 .editor__blank {
-  padding: 24px 4px;
-  font-family: var(--serif);
+  padding: 20px 2px;
+  font-size: 13.5px;
   font-style: italic;
   color: var(--muted);
 }
@@ -200,32 +191,33 @@
   width: min(270px, calc(100% - 20px));
   padding: 4px;
   background: var(--surface);
-  border: 2px solid var(--ink);
-  border-radius: 7px;
-  box-shadow: var(--shadow);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: var(--shadow-lg);
 }
 
 .link-pop button {
   display: block;
   width: 100%;
   padding: 7px 9px;
-  border-radius: 4px;
+  border-radius: 5px;
   text-align: left;
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .link-pop button.is-on,
 .link-pop button:hover {
-  background: var(--yellow-soft);
+  background: var(--accent-soft);
 }
+
 /* ---------- footer ---------- */
 
 .note__foot {
   margin-top: 22px;
   padding-top: 11px;
-  border-top: 1.5px dashed var(--line);
-  font-size: 11.5px;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
   color: var(--muted);
 }
 
@@ -235,21 +227,17 @@
   }
   .editor__body--split .editor__pane--preview {
     padding-top: 14px;
-    border-top: 1.5px dashed var(--line);
+    border-top: 1px solid var(--line);
   }
 }
 
 @media (max-width: 900px) {
   .note {
-    padding: 20px 18px;
+    padding: 0;
   }
 }
 
 @media (max-width: 620px) {
-  .note {
-    padding: 16px 14px;
-    box-shadow: 3px 3px 0 var(--ink);
-  }
   .note__tags {
     margin-left: 0;
   }
@@ -257,6 +245,6 @@
     display: none;
   }
   .editor__pane--write textarea {
-    min-height: 260px;
+    min-height: 240px;
   }
 }

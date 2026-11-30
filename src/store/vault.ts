@@ -7,12 +7,10 @@ import {
   linkParent,
   removeEdge,
   renameNote,
-  reorderChildren,
   setBody,
   setTags,
   type MutationResult,
 } from "../graph/mutations";
-import { firstRoot } from "../graph/selectors";
 import { uniqueTitle } from "../graph/util";
 import { seedVault } from "../vault/seed";
 import { readHashId, writeHashId } from "./hash";
@@ -32,13 +30,12 @@ let booting = false;
 interface Store {
   ready: boolean;
   vault: Vault;
-  trail: ID[];
   toasts: Toast[];
   palette: boolean;
   editorMode: EditorMode;
   bootstrap: () => Promise<void>;
-  focus: (id: ID, record?: boolean) => void;
-  jumpTrail: (index: number) => void;
+  focus: (id: ID) => void;
+  close: () => void;
   create: (title?: string) => void;
   remove: (id: ID) => void;
   rename: (id: ID, title: string) => void;
@@ -46,7 +43,6 @@ interface Store {
   addChild: (from: ID, title: string) => void;
   addParent: (to: ID, title: string) => void;
   unlink: (from: ID, to: ID) => void;
-  reorder: (from: ID, ordered: ID[]) => void;
   tag: (id: ID, tags: string[]) => void;
   replaceVault: (vault: Vault) => void;
   setPalette: (open: boolean) => void;
@@ -68,13 +64,10 @@ export const useVault = create<Store>((set, get) => {
     return true;
   };
 
-  const go = (id: ID, record = true) => {
-    const { vault, trail } = get();
+  const go = (id: ID) => {
+    const { vault } = get();
     if (!vault.nodes[id] || vault.focusId === id) return;
-    set({
-      vault: { ...vault, focusId: id },
-      trail: record ? [...trail, id].slice(-30) : trail,
-    });
+    set({ vault: { ...vault, focusId: id } });
     saveVault(get().vault);
     writeHashId(id);
   };
@@ -82,10 +75,9 @@ export const useVault = create<Store>((set, get) => {
   return {
     ready: false,
     vault: EMPTY,
-    trail: [],
     toasts: [],
     palette: false,
-    editorMode: "split",
+    editorMode: "preview",
 
     bootstrap: async () => {
       if (get().ready || booting) return;
@@ -95,22 +87,21 @@ export const useVault = create<Store>((set, get) => {
       const fromHash = readHashId();
       let focusId = vault.focusId;
       if (fromHash && vault.nodes[fromHash]) focusId = fromHash;
-      if (!focusId || !vault.nodes[focusId]) focusId = firstRoot(vault)?.id ?? null;
-      set({ ready: true, vault: { ...vault, focusId }, trail: focusId ? [focusId] : [] });
+      if (focusId && !vault.nodes[focusId]) focusId = null;
+      set({ ready: true, vault: { ...vault, focusId } });
       saveVault(get().vault);
-      if (focusId) writeHashId(focusId);
+      writeHashId(focusId);
       void navigator.storage?.persist?.();
     },
 
     focus: go,
 
-    jumpTrail: (index) => {
-      const { vault, trail } = get();
-      const id = trail[index];
-      if (!id || !vault.nodes[id]) return;
-      set({ vault: { ...vault, focusId: id }, trail: trail.slice(0, index + 1) });
+    close: () => {
+      const { vault } = get();
+      if (!vault.focusId) return;
+      set({ vault: { ...vault, focusId: null } });
       saveVault(get().vault);
-      writeHashId(id);
+      writeHashId(null);
     },
 
     create: (title) => {
@@ -127,7 +118,7 @@ export const useVault = create<Store>((set, get) => {
         return;
       }
       const focusId = result.vault.focusId;
-      set({ vault: result.vault, trail: focusId ? [focusId] : [] });
+      set({ vault: result.vault });
       saveVault(result.vault);
       writeHashId(focusId);
     },
@@ -137,15 +128,11 @@ export const useVault = create<Store>((set, get) => {
     addChild: (from, title) => apply(linkChild(get().vault, from, title)),
     addParent: (to, title) => apply(linkParent(get().vault, to, title)),
     unlink: (from, to) => apply(removeEdge(get().vault, from, to)),
-    reorder: (from, ordered) => apply(reorderChildren(get().vault, from, ordered)),
     tag: (id, tags) => apply(setTags(get().vault, id, tags)),
 
     replaceVault: (vault) => {
-      const focusId =
-        vault.focusId && vault.nodes[vault.focusId]
-          ? vault.focusId
-          : (firstRoot(vault)?.id ?? null);
-      set({ vault: { ...vault, focusId }, trail: focusId ? [focusId] : [] });
+      const focusId = vault.focusId && vault.nodes[vault.focusId] ? vault.focusId : null;
+      set({ vault: { ...vault, focusId } });
       saveVault(get().vault);
       writeHashId(focusId);
       get().pushToast("Vault replaced.", "info");

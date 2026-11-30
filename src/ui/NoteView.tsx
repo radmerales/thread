@@ -35,7 +35,7 @@ export function NoteView({ node }: { node: NoteNode }) {
   };
 
   const status = root ? "Root" : leaf ? "End" : "Step";
-  const tone = root ? "yellow" : leaf ? "teal" : "coral";
+  const tone = root ? "ink" : leaf ? "next" : "accent";
 
   return (
     <article className="note">

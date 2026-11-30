@@ -46,6 +46,16 @@ describe("validateVault", () => {
     expect(validateVault(null).ok).toBe(false);
   });
 
+  it("keeps an explicit null focus, so the map opens alone", () => {
+    const result = validateVault({
+      nodes: { a: node("a", "A") },
+      edges: [],
+      focusId: null,
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.vault.focusId).toBeNull();
+  });
+
   it("skips duplicate titles and dangling edges", () => {
     const result = validateVault({
       nodes: { a: node("a", "Same"), b: node("b", "same") },

@@ -173,14 +173,6 @@ export function removeEdge(vault: Vault, from: ID, to: ID): MutationResult {
   };
 }
 
-export function reorderChildren(vault: Vault, from: ID, ordered: ID[]): MutationResult {
-  const rank = new Map(ordered.map((id, index) => [id, index]));
-  const edges = vault.edges.map((e) =>
-    e.from === from && rank.has(e.to) ? { ...e, order: rank.get(e.to)! } : e,
-  );
-  return { ok: true, vault: { ...vault, edges } };
-}
-
 export function setTags(vault: Vault, id: ID, tags: string[]): MutationResult {
   const node = vault.nodes[id];
   if (!node) return fail("Unknown note.");

@@ -1,5 +1,4 @@
 import { useRef, type ChangeEvent } from "react";
-import { firstRoot } from "../graph/selectors";
 import { useVault } from "../store/vault";
 import { exportJson, exportMarkdown } from "../vault/exportJson";
 import { importJsonFile } from "../vault/importJson";
@@ -7,16 +6,12 @@ import { DownloadIcon, PlusIcon, SearchIcon, UploadIcon } from "./icons";
 
 export function TopBar() {
   const vault = useVault((s) => s.vault);
-  const trail = useVault((s) => s.trail);
-  const focus = useVault((s) => s.focus);
-  const jumpTrail = useVault((s) => s.jumpTrail);
+  const close = useVault((s) => s.close);
   const create = useVault((s) => s.create);
   const replaceVault = useVault((s) => s.replaceVault);
   const pushToast = useVault((s) => s.pushToast);
   const setPalette = useVault((s) => s.setPalette);
   const menu = useRef<HTMLDetailsElement>(null);
-
-  const start = Math.max(0, trail.length - 3);
 
   const importFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -35,33 +30,10 @@ export function TopBar() {
 
   return (
     <header className="topbar">
-      <button
-        type="button"
-        className="brand"
-        title="Jump to a root"
-        onClick={() => {
-          const root = firstRoot(vault);
-          if (root) focus(root.id);
-        }}
-      >
+      <button type="button" className="brand" title="Back to the map" onClick={close}>
         <span className="brand__mark">T</span>
         <span className="brand__name">Thread</span>
       </button>
-
-      <nav className="trail" aria-label="Trail">
-        {trail.slice(start).map((id, index) => {
-          const note = vault.nodes[id];
-          if (!note) return null;
-          return (
-            <span className="trail__step" key={`${id}-${start + index}`}>
-              {start + index > 0 && <span className="trail__sep">/</span>}
-              <button type="button" className="trail__item" onClick={() => jumpTrail(start + index)}>
-                {note.title}
-              </button>
-            </span>
-          );
-        })}
-      </nav>
 
       <div className="topbar__tools">
         <button type="button" className="search-btn" onClick={() => setPalette(true)}>

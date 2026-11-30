@@ -33,10 +33,6 @@ export const degree = (vault: Vault, id: ID) => ({
   out: vault.edges.filter((e) => e.from === id).length,
 });
 
-export function firstRoot(vault: Vault): NoteNode | undefined {
-  return notes(vault).find((n) => isRoot(vault, n.id)) ?? notes(vault)[0];
-}
-
 /** Targets that can become children of `from` without creating a cycle. */
 export function childCandidates(vault: Vault, from: ID, query = "", limit = 8): NoteNode[] {
   const existing = new Set(childrenOf(vault, from).map((n) => n.id));

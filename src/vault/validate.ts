@@ -71,9 +71,7 @@ export function validateVault(input: unknown): Validated {
   }
 
   const focusId =
-    typeof raw.focusId === "string" && nodes[raw.focusId]
-      ? raw.focusId
-      : (Object.keys(nodes)[0] ?? null);
+    typeof raw.focusId === "string" && nodes[raw.focusId] ? raw.focusId : null;
 
   return {
     ok: true,

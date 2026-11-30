@@ -187,5 +187,5 @@ export function seedVault(): Vault {
     });
   });
 
-  return { version: 1, nodes, edges, focusId: "starter" };
+  return { version: 1, nodes, edges, focusId: null };
 }
