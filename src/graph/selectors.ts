@@ -1,6 +1,5 @@
 import type { ID, NoteNode, Vault } from "./types";
 import { normTitle } from "./util";
-
 export const noteOf = (vault: Vault, id: ID | null): NoteNode | undefined =>
   id ? vault.nodes[id] : undefined;
 
@@ -31,6 +30,30 @@ export const degree = (vault: Vault, id: ID) => ({
   in: vault.edges.filter((e) => e.to === id).length,
   out: vault.edges.filter((e) => e.from === id).length,
 });
+
+/** Shortest depth from any root, following edges forward. */
+export function depths(vault: Vault): Map<ID, number> {
+  const ids = Object.keys(vault.nodes);
+  const result = new Map<ID, number>(ids.map((id) => [id, 0]));
+  const parentOf = new Map<ID, ID>();
+  for (const edge of vault.edges) {
+    if (vault.nodes[edge.from] && vault.nodes[edge.to] && !parentOf.has(edge.to)) {
+      parentOf.set(edge.to, edge.from);
+    }
+  }
+  const queue = ids.filter((id) => !parentOf.has(id));
+  const seen = new Set<ID>(queue);
+  while (queue.length) {
+    const id = queue.shift()!;
+    for (const edge of vault.edges) {
+      if (edge.from !== id || seen.has(edge.to) || !vault.nodes[edge.to]) continue;
+      seen.add(edge.to);
+      result.set(edge.to, (result.get(id) ?? 0) + 1);
+      queue.push(edge.to);
+    }
+  }
+  return result;
+}
 
 export interface SearchHit {
   node: NoteNode;

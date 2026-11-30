@@ -1,4 +1,5 @@
 import type { ID, NoteNode, Vault } from "./types";
+import { depths } from "./selectors";
 export const NODE_W = 156;
 export const NODE_H = 100;
 export const CIRCLE_R = 28;
@@ -25,6 +26,7 @@ export interface PlacedEdge {
   from: PlacedNode;
   to: PlacedNode;
   path: string;
+  arrow: string;
 }
 
 export interface GraphLayout {
@@ -176,7 +178,7 @@ function simulate(vault: Vault, homes: Map<ID, Body>) {
   }
 }
 
-function edgePath(from: PlacedNode, to: PlacedNode): string {
+function edgeGeometry(from: PlacedNode, to: PlacedNode): { path: string; arrow: string } {
   const dx = to.cx - from.cx;
   const dy = to.cy - from.cy;
   const length = Math.hypot(dx, dy) || 1;
@@ -188,30 +190,18 @@ function edgePath(from: PlacedNode, to: PlacedNode): string {
   const y1 = from.cy + uy * fromRadius;
   const x2 = to.cx - ux * toRadius;
   const y2 = to.cy - uy * toRadius;
-  return `M ${x1} ${y1} L ${x2} ${y2}`;
-}
-
-function depths(vault: Vault): Map<ID, number> {
-  const ids = Object.keys(vault.nodes);
-  const result = new Map<ID, number>(ids.map((id) => [id, 0]));
-  const parentOf = new Map<ID, ID>();
-  for (const edge of vault.edges) {
-    if (vault.nodes[edge.from] && vault.nodes[edge.to] && !parentOf.has(edge.to)) {
-      parentOf.set(edge.to, edge.from);
-    }
-  }
-  const queue = ids.filter((id) => !parentOf.has(id));
-  const seen = new Set<ID>(queue);
-  while (queue.length) {
-    const id = queue.shift()!;
-    for (const edge of vault.edges) {
-      if (edge.from !== id || seen.has(edge.to) || !vault.nodes[edge.to]) continue;
-      seen.add(edge.to);
-      result.set(edge.to, (result.get(id) ?? 0) + 1);
-      queue.push(edge.to);
-    }
-  }
-  return result;
+  const size = Math.max(4, toRadius * 0.34);
+  const backX = x2 - ux * size;
+  const backY = y2 - uy * size;
+  const px = -uy;
+  const py = ux;
+  const half = size * 0.55;
+  const arrow = [
+    `${x2},${y2}`,
+    `${backX + px * half},${backY + py * half}`,
+    `${backX - px * half},${backY - py * half}`,
+  ].join(" ");
+  return { path: `M ${x1} ${y1} L ${x2} ${y2}`, arrow };
 }
 
 function pack(vault: Vault, homes: Map<ID, Body>): GraphLayout {
@@ -242,7 +232,7 @@ function pack(vault: Vault, homes: Map<ID, Body>): GraphLayout {
   for (const edge of vault.edges) {
     const from = byId.get(edge.from);
     const to = byId.get(edge.to);
-    if (from && to) edges.push({ from, to, path: edgePath(from, to) });
+    if (from && to) edges.push({ from, to, ...edgeGeometry(from, to) });
   }
   const width = Math.max(...nodes.map((node) => node.x + NODE_W)) + PAD;
   const height = Math.max(...nodes.map((node) => node.y + NODE_H)) + PAD;
@@ -268,7 +258,7 @@ export function overrideNode(layout: GraphLayout, id: ID, x: number, y: number):
   const edges = layout.edges.map((edge) => {
     const from = byId.get(edge.from.node.id)!;
     const to = byId.get(edge.to.node.id)!;
-    return { from, to, path: edgePath(from, to) };
+    return { from, to, ...edgeGeometry(from, to) };
   });
   const width = Math.max(...nodes.map((node) => node.x + NODE_W)) + PAD;
   const height = Math.max(...nodes.map((node) => node.y + NODE_H)) + PAD;
@@ -293,7 +283,7 @@ export function applyDepthScale(
   const edges = layout.edges.map((edge) => {
     const from = byId.get(edge.from.node.id)!;
     const to = byId.get(edge.to.node.id)!;
-    return { from, to, path: edgePath(from, to) };
+    return { from, to, ...edgeGeometry(from, to) };
   });
   return { ...layout, nodes, edges };
 }

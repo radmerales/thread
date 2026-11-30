@@ -92,6 +92,9 @@ describe("radial force layout", () => {
     expect(byId.get("a")!.scale).toBe(1);
     expect(byId.get("b")!.scale).toBeCloseTo(0.8);
     expect(byId.get("c")!.scale).toBeCloseTo(0.64);
+    for (const edge of scaled.edges) {
+      expect(edge.arrow.split(" ")).toHaveLength(3);
+    }
   });
 
   it("leaves nodes at full size when scaling is off", () => {

@@ -102,23 +102,15 @@
   cursor: grabbing;
 }
 
-.map__plane {
-  position: absolute;
-  left: 0;
-  top: 0;
-  transform-origin: 0 0;
-  will-change: transform;
-}
-
-.map__plane.is-animating {
-  transition: transform 380ms cubic-bezier(0.22, 0.8, 0.28, 1);
-}
-
-.map__edges {
+.map__svg {
   position: absolute;
   inset: 0;
-  overflow: visible;
-  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+.map__plane {
+  transform-origin: 0 0;
 }
 
 .map-edge {
@@ -132,88 +124,82 @@
   stroke-width: 1.75;
 }
 
-.map__arrow {
+.map-arrow {
   fill: #b6c2cf;
 }
 
-.map__arrow--hot {
+.map-arrow.is-hot {
   fill: var(--accent);
 }
 
-/* ---------- circular nodes ---------- */
+/* ---------- vector circular nodes ---------- */
 
 .map-node {
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 0;
-  border: 0;
-  background: none;
-  text-align: center;
-  touch-action: none;
-  transform-origin: 50% 28px;
+  cursor: pointer;
+  outline: none;
 }
 
 .map-node__circle {
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  flex: none;
-  border: 1.5px solid var(--line-strong);
-  border-radius: 50%;
-  background: var(--surface);
-  color: var(--muted);
-  box-shadow: 0 1px 2px rgba(31, 35, 40, 0.08);
-  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease,
-    background 0.16s ease, color 0.16s ease;
+  fill: var(--surface);
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
+  transition: fill 0.12s ease, stroke 0.12s ease;
 }
 
-.map-node:hover .map-node__circle {
-  transform: scale(1.07);
-  border-color: var(--ink);
-  box-shadow: 0 5px 14px rgba(31, 35, 40, 0.14);
+.map-node__hit {
+  fill: transparent;
+  pointer-events: all;
+}
+
+.map-node__ring {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.map-node--selected .map-node__ring {
+  opacity: 0.22;
 }
 
 .map-node--up .map-node__circle {
-  border-color: var(--prev);
+  stroke: var(--prev);
 }
 
 .map-node--down .map-node__circle {
-  border-color: var(--next);
+  stroke: var(--next);
 }
 
 .map-node--selected .map-node__circle {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent);
-  box-shadow: 0 0 0 4px var(--accent-ring);
+  fill: var(--accent-soft);
+  stroke: var(--accent);
 }
 
-.map-node--selected:hover .map-node__circle {
-  transform: scale(1.04);
-  box-shadow: 0 0 0 4px var(--accent-ring), 0 5px 14px rgba(31, 35, 40, 0.14);
+.map-node:hover .map-node__circle,
+.map-node:focus-visible .map-node__circle {
+  stroke: var(--ink);
+}
+
+.map-node--selected:hover .map-node__circle,
+.map-node--selected:focus-visible .map-node__circle {
+  stroke: var(--accent);
 }
 
 .map-node__initial {
-  font-size: 16px;
+  fill: var(--muted);
   font-weight: 600;
   letter-spacing: -0.02em;
-  line-height: 1;
+}
+
+.map-node--selected .map-node__initial {
+  fill: var(--accent);
 }
 
 .map-node__title {
-  display: -webkit-box;
-  width: 100%;
-  overflow: hidden;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  font-size: 12px;
+  fill: var(--ink);
   font-weight: 500;
-  line-height: 1.25;
-  color: var(--ink);
+  letter-spacing: -0.01em;
 }
 
 .map-node--dim {

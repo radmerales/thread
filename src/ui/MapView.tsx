@@ -16,23 +16,19 @@ import { MapCanvas } from "./MapCanvas";
 import { loadMapSettings, saveMapSettings, type MapSettings } from "./mapSettings";
 import { createSpringBack } from "./springBack";
 import type { Drag } from "./mapDrag";
-
 const MIN_SCALE = 0.25;
-const MAX_SCALE = 1.8;
-const FOCUS_SCALE = 1.1;
+const MAX_SCALE = 5;
+const FOCUS_SCALE = 1;
 const OVERVIEW_SCALE = 0.7;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
-
 export function MapView() {
   const vault = useVault((s) => s.vault);
   const focusId = useVault((s) => s.vault.focusId);
   const focus = useVault((s) => s.focus);
   const close = useVault((s) => s.close);
   const create = useVault((s) => s.create);
-
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [view, setView] = useState({ x: 0, y: 0, scale: 1 });
-  const [animating, setAnimating] = useState(false);
   const [override, setOverride] = useState<{ id: ID; x: number; y: number } | null>(null);
   const [settings, setSettings] = useState<MapSettings>(loadMapSettings);
   const viewport = useRef<HTMLDivElement>(null);
@@ -40,7 +36,9 @@ export function MapView() {
   const suppress = useRef(0);
   const fitted = useRef(false);
   const lastFocus = useRef<ID | null>(null);
-  const animTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const viewAnim = useRef(0);
+  const viewRef = useRef(view);
+  viewRef.current = view;
   const spring = useMemo(
     () => createSpringBack((point) => setOverride(point), () => setOverride(null)),
     [],
@@ -56,7 +54,6 @@ export function MapView() {
   );
   const layoutRef = useRef(scaled);
   layoutRef.current = scaled;
-
   useEffect(() => saveMapSettings(settings), [settings]);
   const updateSettings = (patch: Partial<MapSettings>) =>
     setSettings((current) => ({ ...current, ...patch }));
@@ -68,17 +65,25 @@ export function MapView() {
     };
   }, [vault, focusId]);
   const stopAnimation = useCallback(() => {
-    clearTimeout(animTimer.current);
-    setAnimating(false);
+    cancelAnimationFrame(viewAnim.current);
   }, []);
-
   const animateToView = useCallback((next: { x: number; y: number; scale: number }) => {
-    setAnimating(true);
-    setView(next);
-    clearTimeout(animTimer.current);
-    animTimer.current = setTimeout(() => setAnimating(false), 380);
+    cancelAnimationFrame(viewAnim.current);
+    const from = viewRef.current;
+    const start = performance.now();
+    const duration = 380;
+    const tick = (time: number) => {
+      const t = Math.min(1, (time - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setView({
+        x: from.x + (next.x - from.x) * eased,
+        y: from.y + (next.y - from.y) * eased,
+        scale: from.scale + (next.scale - from.scale) * eased,
+      });
+      if (t < 1) viewAnim.current = requestAnimationFrame(tick);
+    };
+    viewAnim.current = requestAnimationFrame(tick);
   }, []);
-
   const fit = useCallback(() => {
     const element = viewport.current;
     const w = element?.clientWidth || size.w;
@@ -88,7 +93,6 @@ export function MapView() {
     const scale = clamp(Math.min((w - pad) / scaled.width, (h - pad) / scaled.height), MIN_SCALE, 1.3);
     animateToView({ scale, x: (w - scaled.width * scale) / 2, y: (h - scaled.height * scale) / 2 });
   }, [size.w, size.h, scaled, animateToView]);
-
   useEffect(() => {
     const element = viewport.current;
     if (!element) return;
@@ -98,7 +102,6 @@ export function MapView() {
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-
   useEffect(() => {
     if (fitted.current || !size.w || !base.nodes.length) return;
     fitted.current = true;
@@ -124,7 +127,7 @@ export function MapView() {
     if (!w || !h) return;
     const target = layoutRef.current.nodes.find((n) => n.node.id === id);
     if (!target) return;
-    const scale = focusId ? FOCUS_SCALE : OVERVIEW_SCALE;
+    const scale = focusId ? clamp(FOCUS_SCALE / target.scale, MIN_SCALE, MAX_SCALE) : OVERVIEW_SCALE;
     animateToView({ scale, x: w / 2 - target.cx * scale, y: h / 2 - target.cy * scale });
     // Only react to selection changes; the viewport is already resized here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -152,7 +155,7 @@ export function MapView() {
 
   useEffect(() => {
     return () => {
-      clearTimeout(animTimer.current);
+      cancelAnimationFrame(viewAnim.current);
       spring.cancel();
     };
   }, [spring]);
@@ -180,7 +183,7 @@ export function MapView() {
     event.preventDefault();
     stopAnimation();
     spring.cancel();
-    const hit = (event.target as HTMLElement).closest<HTMLElement>(".map-node");
+    const hit = (event.target as Element).closest<SVGElement>(".map-node");
     const id = hit?.dataset.id;
     if (id) {
       const placed = layoutRef.current.nodes.find((n) => n.node.id === id);
@@ -283,7 +286,6 @@ export function MapView() {
           layout={scaled}
           focusId={focusId}
           view={view}
-          animating={animating}
           related={related}
           onOpen={(id) => {
             if (Date.now() < suppress.current) return;
