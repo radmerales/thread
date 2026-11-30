@@ -2,7 +2,7 @@ import { get, set } from "idb-keyval";
 import type { Vault } from "../graph/types";
 import { validateVault } from "../vault/validate";
 
-const KEY = "thread:vault:v1";
+const KEY = "thread:vault:llm-v1";
 
 export async function loadVault(): Promise<Vault | null> {
   try {

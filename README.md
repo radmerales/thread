@@ -2,7 +2,7 @@
 
 A local-first notes app built on a **tree**. The mindmap is the main surface: circular notes arrange radially, and clicking one opens it in the inspector on the right.
 
-Every note has at most one previous note and any number of next notes. No loops, no shared children — just branches that stay readable.
+The demo vault is a nested learning-LLMs knowledge tree: foundations, transformer internals, training, applications, and practice. Every note has at most one previous note and any number of next notes — branches all the way down.
 
 ## What it does
 
