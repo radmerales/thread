@@ -69,10 +69,3 @@ export const ArrowDownIcon = (props: Props) => (
     <path d="M12 5v13m0 0 5-5m-5 5-5-5" />
   </Icon>
 );
-
-export const LinkIcon = (props: Props) => (
-  <Icon {...props}>
-    <path d="M10 14a4 4 0 0 0 5.7 0l2.3-2.3a4 4 0 0 0-5.7-5.7L11 7.3" />
-    <path d="M14 10a4 4 0 0 0-5.7 0L6 12.3a4 4 0 0 0 5.7 5.7l1.3-1.3" />
-  </Icon>
-);

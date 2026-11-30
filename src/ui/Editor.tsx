@@ -41,7 +41,10 @@ export function Editor({ node }: Props) {
   useEffect(() => {
     return () => {
       const current = nodeRef.current;
-      if (bodyRef.current !== current.body) writeRef.current(current.id, bodyRef.current);
+      const exists = useVault.getState().vault.nodes[current.id];
+      if (exists && bodyRef.current !== current.body) {
+        writeRef.current(current.id, bodyRef.current);
+      }
     };
   }, []);
 

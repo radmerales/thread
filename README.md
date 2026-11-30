@@ -35,6 +35,8 @@ npm run build
 
 ## Deploy
 
+Live at **https://radmerales.github.io/thread/**.
+
 Push to `main`. `.github/workflows/deploy.yml` runs tests, the 300-line check, and builds with `VITE_BASE=/<repo>/`, then deploys to GitHub Pages.
 
 In the repository: **Settings → Pages → Source: GitHub Actions**. Live at `https://<user>.github.io/<repo>/`.
