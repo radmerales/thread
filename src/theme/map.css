@@ -159,9 +159,28 @@
   stroke: var(--next);
 }
 
+.map-node--selected .map-node__circle {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+
+.map-node--selected .map-node__initial {
+  fill: var(--surface);
+}
+
+.map-node--selected .map-node__title {
+  fill: var(--accent);
+  font-weight: 600;
+}
+
 .map-node:hover .map-node__circle,
 .map-node:focus-visible .map-node__circle {
   stroke: var(--ink);
+}
+
+.map-node--selected:hover .map-node__circle,
+.map-node--selected:focus-visible .map-node__circle {
+  stroke: var(--accent);
 }
 
 .map-node__initial {
