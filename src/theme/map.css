@@ -151,18 +151,6 @@
   pointer-events: all;
 }
 
-.map-node__ring {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 3;
-  opacity: 0;
-  transition: opacity 0.12s ease;
-}
-
-.map-node--selected .map-node__ring {
-  opacity: 0.22;
-}
-
 .map-node--up .map-node__circle {
   stroke: var(--prev);
 }
@@ -171,29 +159,15 @@
   stroke: var(--next);
 }
 
-.map-node--selected .map-node__circle {
-  fill: var(--accent-soft);
-  stroke: var(--accent);
-}
-
 .map-node:hover .map-node__circle,
 .map-node:focus-visible .map-node__circle {
   stroke: var(--ink);
-}
-
-.map-node--selected:hover .map-node__circle,
-.map-node--selected:focus-visible .map-node__circle {
-  stroke: var(--accent);
 }
 
 .map-node__initial {
   fill: var(--muted);
   font-weight: 600;
   letter-spacing: -0.02em;
-}
-
-.map-node--selected .map-node__initial {
-  fill: var(--accent);
 }
 
 .map-node__title {

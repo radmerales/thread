@@ -52,7 +52,6 @@ export function MapNode({ placed, relation, dim, onOpen }: Props) {
         }
       }}
     >
-      <circle className="map-node__ring" r={radius + 6} vectorEffect="non-scaling-stroke" />
       <circle className="map-node__hit" r={radius + 8} />
       <circle className="map-node__circle" r={radius} vectorEffect="non-scaling-stroke" />
       <text
