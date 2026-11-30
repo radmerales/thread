@@ -75,6 +75,13 @@ export function Editor({ node }: { node: NoteNode }) {
       pushToast(`“${title}” already has a previous note, or would loop.`, "error");
       return;
     }
+    const href = hit.getAttribute("href") ?? "";
+    const id = href.match(/#\/n\/([\w-]+)$/)?.[1];
+    if (id) {
+      event.preventDefault();
+      focus(id);
+      return;
+    }
     if (hit.classList.contains("wl-stub")) {
       event.preventDefault();
       const target = findByTitle(useVault.getState().vault, title);

@@ -7,7 +7,7 @@ import {
   useState,
   type PointerEvent,
 } from "react";
-import { layoutVault, overrideNode, applyDepthScale } from "../graph/layout";
+import { layoutVault, overrideNode } from "../graph/layout";
 import { childrenOf, parentsOf } from "../graph/selectors";
 import type { ID } from "../graph/types";
 import { useVault } from "../store/vault";
@@ -43,17 +43,20 @@ export function MapView() {
     () => createSpringBack((point) => setOverride(point), () => setOverride(null)),
     [],
   );
-  const base = useMemo(() => layoutVault(vault), [vault]);
+  const base = useMemo(
+    () =>
+      layoutVault(vault, {
+        scaleByDepth: settings.scaleByDepth,
+        depthFactor: settings.depthFactor,
+      }),
+    [vault, settings],
+  );
   const layout = useMemo(
     () => (override ? overrideNode(base, override.id, override.x, override.y) : base),
     [base, override],
   );
-  const scaled = useMemo(
-    () => applyDepthScale(layout, settings.scaleByDepth, settings.depthFactor),
-    [layout, settings],
-  );
-  const layoutRef = useRef(scaled);
-  layoutRef.current = scaled;
+  const layoutRef = useRef(layout);
+  layoutRef.current = layout;
   useEffect(() => saveMapSettings(settings), [settings]);
   const updateSettings = (patch: Partial<MapSettings>) =>
     setSettings((current) => ({ ...current, ...patch }));
@@ -88,11 +91,11 @@ export function MapView() {
     const element = viewport.current;
     const w = element?.clientWidth || size.w;
     const h = element?.clientHeight || size.h;
-    if (!w || !h || !scaled.width) return;
+    if (!w || !h || !layout.width) return;
     const pad = 64;
-    const scale = clamp(Math.min((w - pad) / scaled.width, (h - pad) / scaled.height), MIN_SCALE, 1.3);
-    animateToView({ scale, x: (w - scaled.width * scale) / 2, y: (h - scaled.height * scale) / 2 });
-  }, [size.w, size.h, scaled, animateToView]);
+    const scale = clamp(Math.min((w - pad) / layout.width, (h - pad) / layout.height), MIN_SCALE, 1.3);
+    animateToView({ scale, x: (w - layout.width * scale) / 2, y: (h - layout.height * scale) / 2 });
+  }, [size.w, size.h, layout, animateToView]);
   useEffect(() => {
     const element = viewport.current;
     if (!element) return;
@@ -214,7 +217,6 @@ export function MapView() {
     event.currentTarget.setPointerCapture(event.pointerId);
     event.currentTarget.classList.add("is-grabbing");
   };
-
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const state = drag.current;
     if (!state) return;
@@ -233,7 +235,6 @@ export function MapView() {
     if (Math.abs(dx) + Math.abs(dy) > 4) state.moved = true;
     setView((current) => ({ ...current, x: state.vx + dx, y: state.vy + dy }));
   };
-
   const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
     const state = drag.current;
     drag.current = null;
@@ -262,7 +263,6 @@ export function MapView() {
     if (state?.kind === "node" && state.moved) settleBack(state.id, state.x, state.y);
     else setOverride(null);
   };
-
   return (
     <section className="map" aria-label="Mindmap">
       <MapBar
@@ -283,7 +283,7 @@ export function MapView() {
         onPointerCancel={onPointerCancel}
       >
         <MapCanvas
-          layout={scaled}
+          layout={layout}
           focusId={focusId}
           view={view}
           related={related}

@@ -7,10 +7,23 @@ export const CIRCLE_CY = 28;
 export const MIN_NODE_SCALE = 0.4;
 const PAD = 48;
 const REST = 178;
+const MIN_REST = 0.45;
 const REPULSION = 7000;
 const SPRING = 0.012;
 const HOME = 0.06;
 const DAMPING = 0.76;
+
+export interface LayoutOptions {
+  scaleByDepth?: boolean;
+  depthFactor?: number;
+}
+
+const scaleAt = (depth: number, options: LayoutOptions) =>
+  options.scaleByDepth
+    ? Math.max(MIN_NODE_SCALE, Math.pow(options.depthFactor ?? 0.8, depth))
+    : 1;
+
+const restFor = (a: number, b: number) => REST * Math.max(MIN_REST, (a + b) / 2);
 
 export interface PlacedNode {
   node: NoteNode;
@@ -60,7 +73,7 @@ const childrenOf = (vault: Vault): Map<ID, ID[]> => {
  * Places children at equal angles around their parent. A node with one parent
  * and two children gives the parent plus the children 120° apart.
  */
-function radialHomes(vault: Vault, override?: { id: ID; x: number; y: number }): Map<ID, Body> {
+function radialHomes(vault: Vault, scale: Map<ID, number>): Map<ID, Body> {
   const children = childrenOf(vault);
   const parentOf = new Map<ID, ID>();
   for (const edge of vault.edges) {
@@ -105,7 +118,8 @@ function radialHomes(vault: Vault, override?: { id: ID; x: number; y: number }):
     const step = (Math.PI * 2) / slots;
     kids.forEach((kid, index) => {
       const angle = parentHome ? base + step * (index + 1) : base + step * index;
-      place(kid, home.x + Math.cos(angle) * REST, home.y + Math.sin(angle) * REST);
+      const distance = restFor(scale.get(id) ?? 1, scale.get(kid) ?? 1);
+      place(kid, home.x + Math.cos(angle) * distance, home.y + Math.sin(angle) * distance);
       queue.push(kid);
     });
   }
@@ -114,19 +128,10 @@ function radialHomes(vault: Vault, override?: { id: ID; x: number; y: number }):
     if (!homes.has(id)) place(id, 0, 0);
   }
 
-  if (override) {
-    const body = homes.get(override.id);
-    if (body) {
-      body.x = override.x;
-      body.y = override.y;
-      body.hx = override.x;
-      body.hy = override.y;
-    }
-  }
   return homes;
 }
 
-function simulate(vault: Vault, homes: Map<ID, Body>) {
+function simulate(vault: Vault, homes: Map<ID, Body>, scale: Map<ID, number>) {
   const ids = Object.keys(vault.nodes);
   const edges = vault.edges.filter((e) => homes.has(e.from) && homes.has(e.to));
   for (let step = 0; step < 180; step += 1) {
@@ -142,7 +147,8 @@ function simulate(vault: Vault, homes: Map<ID, Body>) {
         const dist2 = dx * dx + dy * dy;
         if (dist2 < 1) continue;
         const dist = Math.sqrt(dist2);
-        const force = REPULSION / (dist2 * dist);
+        const pair = ((scale.get(ids[i]) ?? 1) + (scale.get(ids[j]) ?? 1)) / 2;
+        const force = (REPULSION * pair) / (dist2 * dist);
         fx.set(ids[i], fx.get(ids[i])! - dx * force);
         fy.set(ids[i], fy.get(ids[i])! - dy * force);
         fx.set(ids[j], fx.get(ids[j])! + dx * force);
@@ -156,7 +162,8 @@ function simulate(vault: Vault, homes: Map<ID, Body>) {
       const dx = b.x - a.x;
       const dy = b.y - a.y;
       const dist = Math.hypot(dx, dy) || 1;
-      const force = (dist - REST) * SPRING;
+      const rest = restFor(scale.get(edge.from) ?? 1, scale.get(edge.to) ?? 1);
+      const force = (dist - rest) * SPRING;
       fx.set(edge.from, fx.get(edge.from)! + (dx / dist) * force);
       fy.set(edge.from, fy.get(edge.from)! + (dy / dist) * force);
       fx.set(edge.to, fx.get(edge.to)! - (dx / dist) * force);
@@ -204,7 +211,7 @@ function edgeGeometry(from: PlacedNode, to: PlacedNode): { path: string; arrow: 
   return { path: `M ${x1} ${y1} L ${x2} ${y2}`, arrow };
 }
 
-function pack(vault: Vault, homes: Map<ID, Body>): GraphLayout {
+function pack(vault: Vault, homes: Map<ID, Body>, scale: Map<ID, number>): GraphLayout {
   const ids = Object.keys(vault.nodes);
   if (!ids.length) return { nodes: [], edges: [], width: 0, height: 0 };
   const minX = Math.min(...ids.map((id) => homes.get(id)!.x));
@@ -224,7 +231,7 @@ function pack(vault: Vault, homes: Map<ID, Body>): GraphLayout {
       cx: x + NODE_W / 2,
       cy: y + CIRCLE_CY,
       depth: depth.get(id) ?? 0,
-      scale: 1,
+      scale: scale.get(id) ?? 1,
     };
   });
   const byId = new Map(nodes.map((node) => [node.node.id, node]));
@@ -240,10 +247,14 @@ function pack(vault: Vault, homes: Map<ID, Body>): GraphLayout {
 }
 
 /** Radial force layout. Positions are recomputed, never persisted. */
-export function layoutVault(vault: Vault): GraphLayout {
-  const homes = radialHomes(vault);
-  simulate(vault, homes);
-  return pack(vault, homes);
+export function layoutVault(vault: Vault, options: LayoutOptions = {}): GraphLayout {
+  const depth = depths(vault);
+  const scale = new Map(
+    Object.keys(vault.nodes).map((id) => [id, scaleAt(depth.get(id) ?? 0, options)]),
+  );
+  const homes = radialHomes(vault, scale);
+  simulate(vault, homes, scale);
+  return pack(vault, homes, scale);
 }
 
 /** Moves one node for a drag frame and reconnects its edges. */
@@ -263,27 +274,4 @@ export function overrideNode(layout: GraphLayout, id: ID, x: number, y: number):
   const width = Math.max(...nodes.map((node) => node.x + NODE_W)) + PAD;
   const height = Math.max(...nodes.map((node) => node.y + NODE_H)) + PAD;
   return { nodes, edges, width, height };
-}
-
-/**
- * Scales nodes by their depth from the root. A factor of 0.8 makes each level
- * 20% smaller than its parent, with a floor so labels never vanish entirely.
- */
-export function applyDepthScale(
-  layout: GraphLayout,
-  enabled: boolean,
-  factor: number,
-): GraphLayout {
-  if (!enabled) return layout;
-  const nodes = layout.nodes.map((node) => ({
-    ...node,
-    scale: Math.max(MIN_NODE_SCALE, Math.pow(factor, node.depth)),
-  }));
-  const byId = new Map(nodes.map((node) => [node.node.id, node]));
-  const edges = layout.edges.map((edge) => {
-    const from = byId.get(edge.from.node.id)!;
-    const to = byId.get(edge.to.node.id)!;
-    return { from, to, ...edgeGeometry(from, to) };
-  });
-  return { ...layout, nodes, edges };
 }
