@@ -7,29 +7,27 @@ interface Props {
   placed: PlacedNode;
   relation: Relation;
   dim: boolean;
-  prev: number;
-  next: number;
   onOpen: () => void;
 }
 
-export function MapNode({ placed, relation, dim, prev, next, onOpen }: Props) {
+export function MapNode({ placed, relation, dim, onOpen }: Props) {
   const { node } = placed;
+  const initial = node.title.trim().charAt(0).toUpperCase() || "•";
   return (
     <button
       type="button"
       className={`map-node map-node--${relation}${dim ? " map-node--dim" : ""}`}
       style={{ left: placed.x, top: placed.y, width: NODE_W, height: NODE_H }}
+      data-id={node.id}
       onClick={onOpen}
       aria-pressed={relation === "selected"}
       aria-label={`Open ${node.title}`}
+      title={node.title}
     >
-      <span className="map-node__title">{node.title}</span>
-      <span className="map-node__meta">
-        {node.tags[0] ? <span className="map-node__tag">{node.tags[0]}</span> : <span />}
-        <span className="map-node__degree" title={`${prev} previous, ${next} next`}>
-          ←{prev} →{next}
-        </span>
+      <span className="map-node__circle">
+        <span className="map-node__initial">{initial}</span>
       </span>
+      <span className="map-node__title">{node.title}</span>
     </button>
   );
 }
