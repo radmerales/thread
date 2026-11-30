@@ -3,9 +3,6 @@ import type { ID, Vault } from "../graph/types";
 import {
   createNote,
   deleteNote,
-  linkChild,
-  linkParent,
-  removeEdge,
   renameNote,
   setBody,
   setTags,
@@ -16,7 +13,6 @@ import { seedVault } from "../vault/seed";
 import { readHashId, writeHashId } from "./hash";
 import { loadVault, saveVault } from "./persist";
 
-export type EditorMode = "write" | "split" | "preview";
 export interface Toast {
   id: number;
   message: string;
@@ -32,7 +28,6 @@ interface Store {
   vault: Vault;
   toasts: Toast[];
   palette: boolean;
-  editorMode: EditorMode;
   bootstrap: () => Promise<void>;
   focus: (id: ID) => void;
   close: () => void;
@@ -40,13 +35,9 @@ interface Store {
   remove: (id: ID) => void;
   rename: (id: ID, title: string) => void;
   write: (id: ID, body: string) => void;
-  addChild: (from: ID, title: string) => void;
-  addParent: (to: ID, title: string) => void;
-  unlink: (from: ID, to: ID) => void;
   tag: (id: ID, tags: string[]) => void;
   replaceVault: (vault: Vault) => void;
   setPalette: (open: boolean) => void;
-  setEditorMode: (mode: EditorMode) => void;
   pushToast: (message: string, kind?: Toast["kind"]) => void;
   dismiss: (id: number) => void;
 }
@@ -77,7 +68,6 @@ export const useVault = create<Store>((set, get) => {
     vault: EMPTY,
     toasts: [],
     palette: false,
-    editorMode: "preview",
 
     bootstrap: async () => {
       if (get().ready || booting) return;
@@ -125,9 +115,6 @@ export const useVault = create<Store>((set, get) => {
 
     rename: (id, title) => apply(renameNote(get().vault, id, title)),
     write: (id, body) => apply(setBody(get().vault, id, body)),
-    addChild: (from, title) => apply(linkChild(get().vault, from, title)),
-    addParent: (to, title) => apply(linkParent(get().vault, to, title)),
-    unlink: (from, to) => apply(removeEdge(get().vault, from, to)),
     tag: (id, tags) => apply(setTags(get().vault, id, tags)),
 
     replaceVault: (vault) => {
@@ -139,7 +126,6 @@ export const useVault = create<Store>((set, get) => {
     },
 
     setPalette: (open) => set({ palette: open }),
-    setEditorMode: (mode) => set({ editorMode: mode }),
 
     pushToast: (message, kind = "info") => {
       const id = (toastId += 1);

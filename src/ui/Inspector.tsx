@@ -1,6 +1,5 @@
 import { noteOf } from "../graph/selectors";
 import { useVault } from "../store/vault";
-import { InspectorLinks } from "./InspectorLinks";
 import { NoteView } from "./NoteView";
 import { XIcon } from "./icons";
 
@@ -30,7 +29,6 @@ export function Inspector() {
       </div>
       <div className="inspector__scroll">
         <NoteView key={note.id} node={note} />
-        <InspectorLinks id={note.id} />
       </div>
     </aside>
   );
