@@ -56,6 +56,7 @@ export function MapBar({ notes, links, scale, onZoom, onFit, settings, onSetting
                 <option value={0.9}>10% smaller</option>
                 <option value={0.8}>20% smaller</option>
                 <option value={0.7}>30% smaller</option>
+                <option value={0.5}>50% smaller</option>
               </select>
             </label>
             <p className="setting__hint">

@@ -112,6 +112,27 @@ describe("radial force layout", () => {
     expect(layout.nodes[layout.nodes.length - 1].scale).toBeGreaterThanOrEqual(MIN_NODE_SCALE);
   });
 
+  it("supports a 50% shrink per level and scales arrows with it", () => {
+    const layout = layoutVault(
+      vault([note("a"), note("b"), note("c")], [
+        ["a", "b"],
+        ["b", "c"],
+      ]),
+      { scaleByDepth: true, depthFactor: 0.5 },
+    );
+    const byId = new Map(layout.nodes.map((node) => [node.node.id, node]));
+    expect(byId.get("a")!.scale).toBe(1);
+    expect(byId.get("b")!.scale).toBeCloseTo(0.5);
+    expect(byId.get("c")!.scale).toBe(MIN_NODE_SCALE);
+    const arrowSpan = (points: string) => {
+      const [tip, base] = points.split(" ").map((point) => point.split(",").map(Number));
+      return Math.hypot(base[0] - tip[0], base[1] - tip[1]);
+    };
+    const rootEdge = layout.edges.find((e) => e.from.node.id === "a" && e.to.node.id === "b")!;
+    const deepEdge = layout.edges.find((e) => e.from.node.id === "b" && e.to.node.id === "c")!;
+    expect(arrowSpan(deepEdge.arrow)).toBeLessThan(arrowSpan(rootEdge.arrow));
+  });
+
   it("pulls deep edges closer than root edges", () => {
     const notes = ["a", "b", "c", "d", "e"].map((id) => note(id));
     const pairs = notes.slice(1).map((n, i) => [notes[i].id, n.id] as [string, string]);

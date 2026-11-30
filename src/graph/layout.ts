@@ -7,7 +7,7 @@ export const CIRCLE_CY = 28;
 export const MIN_NODE_SCALE = 0.4;
 const PAD = 48;
 const REST = 178;
-const MIN_REST = 0.45;
+const MIN_REST = 0.3;
 const REPULSION = 7000;
 const SPRING = 0.012;
 const HOME = 0.06;
@@ -197,7 +197,7 @@ function edgeGeometry(from: PlacedNode, to: PlacedNode): { path: string; arrow: 
   const y1 = from.cy + uy * fromRadius;
   const x2 = to.cx - ux * toRadius;
   const y2 = to.cy - uy * toRadius;
-  const size = Math.max(4, toRadius * 0.34);
+  const size = Math.max(2.5, toRadius * 0.34);
   const backX = x2 - ux * size;
   const backY = y2 - uy * size;
   const px = -uy;
