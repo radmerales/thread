@@ -1,52 +1,83 @@
 import { describe, expect, it } from "vitest";
-import { NODE_H, layoutVault } from "./layout";
+import { layoutVault } from "./layout";
 import type { NoteNode, Vault } from "./types";
 
 function note(id: string, title = id): NoteNode {
   return { id, title, body: "", tags: [], createdAt: 0, updatedAt: 0 };
 }
 
-function vault(ids: string[], pairs: Array<[string, string]>): Vault {
+function vault(notes: NoteNode[], pairs: Array<[string, string]>): Vault {
   return {
     version: 1,
-    nodes: Object.fromEntries(ids.map((id) => [id, note(id)])),
+    nodes: Object.fromEntries(notes.map((n) => [n.id, n])),
     edges: pairs.map(([from, to], order) => ({ from, to, order, origin: "manual" })),
     focusId: null,
   };
 }
 
-describe("layoutVault", () => {
-  it("assigns longest-path depth", () => {
-    const layout = layoutVault(vault(["a", "b", "c", "d"], [["a", "b"], ["a", "c"], ["b", "d"], ["c", "d"]]));
-    const byId = new Map(layout.nodes.map((n) => [n.node.id, n]));
-    expect(byId.get("a")!.depth).toBe(0);
-    expect(byId.get("b")!.depth).toBe(1);
-    expect(byId.get("c")!.depth).toBe(1);
-    expect(byId.get("d")!.depth).toBe(2);
-    expect(layout.edges).toHaveLength(4);
-  });
+const angle = (cx: number, cy: number, x: number, y: number) =>
+  (Math.atan2(y - cy, x - cx) * 180) / Math.PI;
 
-  it("keeps a chain on one horizontal line", () => {
-    const layout = layoutVault(vault(["a", "b", "c"], [["a", "b"], ["b", "c"]]));
-    const ys = layout.nodes.map((n) => n.y);
-    expect(new Set(ys).size).toBe(1);
-  });
-
-  it("centers two branches around their shared parent", () => {
-    const layout = layoutVault(vault(["a", "b", "c"], [["a", "b"], ["a", "c"]]));
-    const byId = new Map(layout.nodes.map((n) => [n.node.id, n]));
-    const middle = (byId.get("a")!.y + byId.get("b")!.y + byId.get("c")!.y) / 3;
-    expect(Math.abs(middle - (byId.get("a")!.y + NODE_H / 2))).toBeLessThan(NODE_H);
-  });
-
-  it("never overlaps nodes in a layer and sizes the canvas", () => {
-    const layout = layoutVault(vault(["a", "b", "c", "d"], [["a", "b"], ["a", "c"], ["a", "d"]]));
-    const layer = layout.nodes.filter((n) => n.depth === 1).sort((x, y) => x.y - y.y);
-    for (let i = 1; i < layer.length; i += 1) {
-      expect(layer[i].y - layer[i - 1].y).toBeGreaterThanOrEqual(NODE_H);
+describe("radial force layout", () => {
+  it("returns finite positions for every node and edge", () => {
+    const layout = layoutVault(
+      vault([note("a"), note("b"), note("c"), note("d")], [
+        ["a", "b"],
+        ["a", "c"],
+        ["b", "d"],
+      ]),
+    );
+    expect(layout.nodes).toHaveLength(4);
+    expect(layout.edges).toHaveLength(3);
+    for (const placed of layout.nodes) {
+      expect(Number.isFinite(placed.x)).toBe(true);
+      expect(Number.isFinite(placed.y)).toBe(true);
+      expect(placed.x).toBeGreaterThanOrEqual(0);
+      expect(placed.y).toBeGreaterThanOrEqual(0);
     }
-    expect(layout.width).toBeGreaterThan(0);
-    expect(layout.height).toBeGreaterThan(0);
+  });
+
+  it("keeps edges near the spring rest length", () => {
+    const layout = layoutVault(
+      vault([note("a"), note("b"), note("c")], [
+        ["a", "b"],
+        ["b", "c"],
+      ]),
+    );
+    for (const edge of layout.edges) {
+      const distance = Math.hypot(edge.to.cx - edge.from.cx, edge.to.cy - edge.from.cy);
+      expect(distance).toBeGreaterThan(110);
+      expect(distance).toBeLessThan(290);
+    }
+  });
+
+  it("spreads a parent and two children about 120° apart", () => {
+    const layout = layoutVault(
+      vault([note("p"), note("a"), note("b"), note("c")], [
+        ["p", "a"],
+        ["a", "b"],
+        ["a", "c"],
+      ]),
+    );
+    const byId = new Map(layout.nodes.map((node) => [node.node.id, node]));
+    const center = byId.get("a")!;
+    const angles = ["p", "b", "c"].map((id) =>
+      angle(center.cx, center.cy, byId.get(id)!.cx, byId.get(id)!.cy),
+    );
+    angles.sort((x, y) => x - y);
+    const gaps = [
+      angles[1] - angles[0],
+      angles[2] - angles[1],
+      360 - (angles[2] - angles[0]),
+    ];
+    for (const gap of gaps) {
+      expect(Math.abs(gap - 120)).toBeLessThan(45);
+    }
+  });
+
+  it("is deterministic", () => {
+    const graph = vault([note("a"), note("b")], [["a", "b"]]);
+    expect(layoutVault(graph)).toEqual(layoutVault(graph));
   });
 
   it("handles an empty vault", () => {
